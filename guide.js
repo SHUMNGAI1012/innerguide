@@ -866,7 +866,7 @@
     const note = atlas.querySelector('.atlas-note');
     if (i == null) {
       delete atlas.dataset.preview;
-      note.textContent = 'Choose a pin or a destination to start.';
+      note.textContent = 'Choose a pin or a destination to start';
       return;
     }
     const dest = getVenue().cards[i].name;
@@ -1488,24 +1488,24 @@
         alpha: false,
         preserveDrawingBuffer: true
       });
-      renderer.setClearColor(0xF1F5F9, 1);
+      renderer.setClearColor(0xF4F2EC, 1);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h, false);
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xF1F5F9);
-      scene.fog = new THREE.Fog(0xF1F5F9, 14, 46);
+      scene.background = new THREE.Color(0xF4F2EC);
+      scene.fog = new THREE.Fog(0xF4F2EC, 16, 48);
 
       const camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 80);
       camera.position.set(0, 1.55, 0);
 
-      // Architectural lighting
-      const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xCBD5E1, 0.96);
+      // Architectural lighting (bright warm paper-white model matching Home floor plan)
+      const hemi = new THREE.HemisphereLight(0xFFFDF8, 0xDDD8CC, 1.28);
       scene.add(hemi);
-      const keyLight = new THREE.DirectionalLight(0xFFFFFF, 0.68);
+      const keyLight = new THREE.DirectionalLight(0xFFFDF7, 0.78);
       keyLight.position.set(4, 9, 6);
       scene.add(keyLight);
-      const fillLight = new THREE.DirectionalLight(0xDBEAFE, 0.28);
+      const fillLight = new THREE.DirectionalLight(0xE8EEF8, 0.35);
       fillLight.position.set(-4, 5, -14);
       scene.add(fillLight);
 
@@ -1513,30 +1513,30 @@
       const len = 64;
       const zCenter = -26;
       const floorGeo = new THREE.PlaneGeometry(4.4, len);
-      const floorMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.92, metalness: 0.02 });
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0xFAF8F3, roughness: 0.9, metalness: 0.01 });
       const floorMesh = new THREE.Mesh(floorGeo, floorMat);
       floorMesh.rotation.x = -Math.PI / 2;
       floorMesh.position.set(0, 0, zCenter);
       scene.add(floorMesh);
 
-      const ceilMesh = new THREE.Mesh(floorGeo, new THREE.MeshStandardMaterial({ color: 0xEEF2F6, roughness: 0.95 }));
+      const ceilMesh = new THREE.Mesh(floorGeo, new THREE.MeshStandardMaterial({ color: 0xF3F1EB, roughness: 0.94 }));
       ceilMesh.rotation.x = Math.PI / 2;
       ceilMesh.position.set(0, 3.2, zCenter);
       scene.add(ceilMesh);
 
       const wallGeo = new THREE.PlaneGeometry(len, 3.2);
-      const leftWall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.85 }));
+      const leftWall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ color: 0xFCFBF7, roughness: 0.84 }));
       leftWall.rotation.y = Math.PI / 2;
       leftWall.position.set(-2.1, 1.6, zCenter);
       scene.add(leftWall);
 
-      const rightWall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ color: 0xE8EEF5, roughness: 0.88 }));
+      const rightWall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ color: 0xF0EDE4, roughness: 0.86 }));
       rightWall.rotation.y = -Math.PI / 2;
       rightWall.position.set(2.1, 1.6, zCenter);
       scene.add(rightWall);
 
       // Wall baseboards + architectural structural ribs + ceiling lights
-      const baseMat = new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.8 });
+      const baseMat = new THREE.MeshStandardMaterial({ color: 0x9CA3AF, roughness: 0.78 });
       const baseGeo = new THREE.BoxGeometry(0.06, 0.16, len);
       const baseL = new THREE.Mesh(baseGeo, baseMat);
       baseL.position.set(-2.07, 0.08, zCenter);
@@ -1544,7 +1544,7 @@
       baseR.position.set(2.07, 0.08, zCenter);
       scene.add(baseL, baseR);
 
-      const ribMat = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.78 });
+      const ribMat = new THREE.MeshStandardMaterial({ color: 0xD4D0C5, roughness: 0.78 });
       const lightMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
       const pilGeo = new THREE.BoxGeometry(0.14, 3.2, 0.22);
       const ceilRibGeo = new THREE.BoxGeometry(4.2, 0.1, 0.22);
@@ -1562,7 +1562,7 @@
       }
 
       // Center Wayfinding Blue Floor Guide Line
-      const guideMat = new THREE.MeshStandardMaterial({ color: 0x0E2F5A, roughness: 0.5, transparent: true, opacity: 1 });
+      const guideMat = new THREE.MeshStandardMaterial({ color: 0x1544BD, roughness: 0.5, transparent: true, opacity: 1 });
       const guideMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.014, len), guideMat);
       guideMesh.position.set(0, 0.008, zCenter);
       scene.add(guideMesh);
@@ -1743,14 +1743,15 @@
     wrap.classList.toggle('reanchor-frame', !isDrift && Boolean(isReanchor));
 
     if (signEl) {
-      const shortDest = route.short3DLabel || currentDestination.toUpperCase();
       const remInt = Math.max(0, route.totalSteps - stepsTaken);
-      signEl.textContent = remInt === 0 ? shortDest + ' · ARRIVED' : shortDest + ' · ' + remInt + ' STEPS';
+      signEl.textContent = remInt === 0
+        ? currentDestination + ' · Arrived'
+        : currentDestination + ' · ' + remInt + (remInt === 1 ? ' step left' : ' steps left');
     }
     if (hazardEl) {
       if (inStairs && route.stairsStep !== null) {
         const stepsInt = Math.max(1, Math.round(route.stairsStep - stepsTaken));
-        hazardEl.textContent = v.hazardNoun.toUpperCase() + ' · ' + stepsInt + (stepsInt === 1 ? ' STEP' : ' STEPS');
+        hazardEl.textContent = v.hazardNoun + ' in ' + stepsInt + (stepsInt === 1 ? ' step' : ' steps');
         hazardEl.style.display = 'inline-block';
       } else {
         hazardEl.style.display = 'none';
@@ -1770,7 +1771,7 @@
         statusEl.className = 'hud-3d-pill danger';
         statusEl.style.display = 'inline-block';
       } else if (isReanchor) {
-        statusEl.textContent = '← RE-ANCHORED · ±1.2m SIMULATED';
+        statusEl.textContent = '← Re-anchored · ±1.2m simulated';
         statusEl.className = 'hud-3d-pill ok';
         statusEl.style.display = 'inline-block';
       } else {
@@ -1807,7 +1808,7 @@
     threeEngine.qehGroup.visible = currentVenue === 'qeh';
     threeEngine.mallGroup.visible = currentVenue === 'harbour';
 
-    threeEngine.guideMat.color.setHex(isReanchor ? 0x047857 : 0x0E2F5A);
+    threeEngine.guideMat.color.setHex(isReanchor ? 0x047857 : 0x1544BD);
     threeEngine.guideMat.opacity = isDrift ? 0.3 : 1.0;
 
     if (route.stairsStep !== null) {
