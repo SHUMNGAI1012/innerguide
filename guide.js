@@ -194,7 +194,7 @@
     qeh: {
       id: 'qeh',
       fullName: 'Queen Elizabeth Hospital',
-      homeSubtitle: 'Queen Elizabeth Hospital · 1/F Main Concourse',
+      homeSubtitle: 'Queen Elizabeth Hospital · G/F Main Concourse',
       tierBadge: 'PRIMARY · ACCESSIBILITY',
       isSecondary: false,
       destHeading: 'Hospital Destinations',
@@ -221,7 +221,7 @@
       rerouteRestoredTts: 'Route restored by hospital staff. Corridor B is open. Resuming standard 40-step route.',
       curtainClosedFb: 'Rerouted · East Accessible Detour (+8 steps)',
       curtainRestoredFb: 'Corridor B open · Standard 40-step route',
-      curtainReadyMeta: 'QEH 1/F · READY',
+      curtainReadyMeta: 'QEH G/F · READY',
       cards: [
         { name: 'Emergency Room', steps: '40 steps', metaNormal: 'G/F · 40 steps · Corridor A → B (Stairs alert)', metaDetour: 'G/F · 48 steps · East Detour (Corridor B closed)' },
         { name: 'Outpatient Pharmacy', steps: '30 steps', metaNormal: 'G/F · 30 steps · Corridor A → South Wing' },
