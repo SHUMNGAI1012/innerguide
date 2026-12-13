@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<meta name="description" content="Explore a simulated indoor route in a hospital or shopping mall. Try voice guidance, low-vision controls, stair alerts and position recovery. Demonstration only.">
+<title>InnerGuide — Accessible Indoor Wayfinding Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../guide.css">
+</head>
+<body>
+
+<div id="sr-polite" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+<div id="sr-alert" class="visually-hidden" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+<!-- Top View Switcher (Hidden cleanly in Clean Capture mode / 'H' key) -->
+<nav class="demo-bar" aria-label="Prototype View Switcher">
+  <div class="mobile-drawer-bar">
+    <span class="mob-brand" id="mob-venue-brand">QEH · Primary</span>
+    <div class="mob-quick-actions">
+      <button type="button" class="mob-bar-btn" id="btn-mob-venue" onclick="switchVenue(currentVenue === 'qeh' ? 'harbour' : 'qeh')">Mall</button>
+      <button type="button" class="mob-bar-btn" id="btn-mob-admin" onclick="toggleMobileAdmin()">Admin</button>
+      <button type="button" class="mob-bar-btn primary" id="btn-mobile-drawer" aria-expanded="false" aria-controls="demo-bar-tray" onclick="toggleMobileDrawer()">Controls ▾</button>
+    </div>
+  </div>
+  <div class="demo-bar-tray" id="demo-bar-tray">
+    <div class="intro"><div><svg class="route-mark" aria-hidden="true" viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M9 31V18q0-6 6-6h9" stroke-linecap="round"/><circle cx="30" cy="12" r="6"/><circle cx="9" cy="31" r="5" fill="currentColor" stroke="none"/></svg> InnerGuide</div><h2>Explore indoor<br>wayfinding.</h2><p>Choose a venue and try a simulated route. Follow the spoken cues or use the map.</p></div>
+    <h3 class="rail-label">Venue</h3>
+    <div class="demo-group" role="group" aria-label="Venue Switcher">
+      <button type="button" class="demo-btn venue-btn on" id="btn-venue-qeh-top" data-venue="qeh" aria-pressed="true" onclick="switchVenue('qeh')">QEH Hospital</button>
+      <button type="button" class="demo-btn venue-btn" id="btn-venue-hc-top" data-venue="harbour" aria-pressed="false" onclick="switchVenue('harbour')">Harbour City Mall</button>
+    </div>
+    <h3 class="rail-label">Scenarios</h3>
+    <div class="demo-group">
+      <button type="button" class="demo-btn on" data-jump="home" onclick="jumpTo('home', this)">Home</button>
+      <button type="button" class="demo-btn" data-jump="voice" onclick="jumpTo('voice', this)">Voice</button>
+      <button type="button" class="demo-btn" data-jump="nav" onclick="jumpTo('nav', this)">Start route</button>
+      <button type="button" class="demo-btn" data-jump="stairs" onclick="jumpTo('stairs', this)">Hazard alert</button>
+      <button type="button" class="demo-btn" data-jump="drift" onclick="jumpTo('drift', this)">Drift alert</button>
+      <button type="button" class="demo-btn" data-jump="reanchored" onclick="jumpTo('reanchored', this)">Re-anchored</button>
+      <button type="button" class="demo-btn" data-jump="view3d" onclick="jumpTo('view3d', this)">3D View</button>
+    </div>
+    <h3 class="rail-label">Settings & tools</h3>
+    <div class="demo-group">
+      <button type="button" class="demo-btn" data-jump="admin" onclick="jumpTo('admin', this)">Admin map</button>
+      <button type="button" class="demo-btn mode-btn" id="btn-mode-global" aria-pressed="false" onclick="toggleVisionMode()">Mode: Low-Vision</button>
+      <button type="button" class="demo-btn audio-btn on" id="btn-audio-global" aria-pressed="true" onclick="toggleAudio()">Audio: ON</button>
+      <button type="button" class="demo-btn brief-btn" id="btn-project-brief" onclick="openProjectBrief()">Project Brief</button>
+      <button type="button" class="demo-btn capture-btn" id="btn-clean-capture" aria-pressed="false" onclick="toggleCleanCapture()">
+        Hide controls <span class="kbd-chip">H</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<button class="restore-tools" onclick="toggleCleanCapture()">Show controls</button><main class="stage">
+  <!-- ══ PATIENT MOBILE VIEW (375PX INNER FRAME) ══ -->
+  <section class="panel on" id="view-patient" aria-label="Patient Mobile Guidance">
+    <div class="phone-shell">
+      <div class="screen">
+
+        <!-- P0: HOME -->
+        <div class="pg on" id="pg-home">
+          <div class="sbar navy">
+            <span class="sim-context">Simulation</span>
+            <div class="sbar-actions">
+              <button type="button" class="sbar-mode-btn" data-mode-toggle aria-pressed="false" onclick="toggleVisionMode()">Mode: Low-Vision</button>
+              <button type="button" class="sbar-audio-btn" data-audio-toggle aria-pressed="true" onclick="toggleAudio()">
+                <span class="sbar-audio-dot" aria-hidden="true"></span>
+                <span>Audio: ON</span>
+              </button>
+            </div>
+          </div>
+          <header class="home-hdr">
+            <h1><svg class="route-mark" aria-hidden="true" viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M9 31V18q0-6 6-6h9" stroke-linecap="round"/><circle cx="30" cy="12" r="6"/><circle cx="9" cy="31" r="5" fill="currentColor" stroke="none"/></svg>InnerGuide</h1>
+            <p id="home-venue-sub">Queen Elizabeth Hospital · 1/F Main Concourse</p>
+          </header>
+<div class="atlas" aria-label="Simulated floor plan" role="group">
+  <p class="atlas-note">Choose a pin or a destination to start.</p>
+  <div class="plan-art">
+    <svg viewBox="0 0 360 202" aria-hidden="true" class="building">
+      <defs>
+        <pattern id="tiles" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12V0H12" stroke="#d2ded7" stroke-width=".6" fill="none"/></pattern>
+        <g id="canopy"><circle r="10" cx="1" cy="3" fill="#91bfa8"/><circle r="10" fill="#b6d7ae"/><path d="M-6 -3Q-4 -8 2 -7" fill="none" stroke="#d6ebc7" stroke-width="2.5" stroke-linecap="round"/></g>
+        <g id="rooms" fill="#f2efdf" stroke="#c0baaa" stroke-width="1.2" stroke-linejoin="round">
+          <path d="M12 24H33V148H13Z M76 12H151V65H76Z M151 12H209V65H151Z M76 109H178V131H76Z M221 112H263V134H221Z M276 52H302V131H276Z M331 26H356V168H331Z M92 174H167V200H92Z M204 174H303V196H204Z"/>
+          <path d="M76 34H151M114 34V65M175 12V40H209M76 120H114M286 86H302M331 120H356M254 174V196" stroke="#cfc9ba"/>
+        </g>
+      </defs>
+      <rect x="0" y="0" width="360" height="202" rx="12" fill="#fbfaf5"/>
+      <rect width="360" height="202" fill="url(#tiles)"/>
+      <path d="M0 0H46V21H0ZM11 166H85V202H11ZM218 0H360V20H218Z" fill="#d2e6d1"/>
+      <use href="#rooms" y="5" filter="brightness(.85)"/><use href="#rooms"/>
+      <g stroke="#91afa0" stroke-width=".6" fill="#d7e9e2"><rect x="88" y="18" width="48" height="11" rx="3"/><rect x="234" y="118" width="21" height="11" rx="2"/><rect x="279" y="57" width="18" height="24" rx="2"/></g>
+      <g><use href="#canopy" x="13" y="10"/><use href="#canopy" x="31" y="6"/><use href="#canopy" x="23" y="183"/><use href="#canopy" x="63" y="191"/><use href="#canopy" x="340" y="9"/><use href="#canopy" x="323" y="3"/></g>
+      <path d="M54 154V44 M54 151H184" fill="none" stroke="#52738b" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <polyline id="alt-route" fill="none" stroke-width="4" stroke="#2364de" stroke-dasharray="6 7" stroke-linecap="round"/>
+      <polyline id="atlas-main-line" fill="none" stroke-width="4" stroke="#2364de" stroke-dasharray="6 7" stroke-linecap="round" stroke-linejoin="round"/>
+      <g transform="translate(54 154)"><circle r="22" fill="#1c5dd925"/><circle r="12" fill="#1551ce" stroke="white" stroke-width="3"/><path d="M0 -7L6 5 0 2 -6 5Z" fill="white"/></g>
+    </svg>
+    <span class="here">You</span>
+    <button class="pin pin-a" type="button" onclick="mapStart(0)"><span>Emergency</span></button>
+    <button class="pin pin-b" type="button" onclick="mapStart(1)"><span>Pharmacy</span></button>
+    <button class="pin pin-c" type="button" onclick="mapStart(2)"><span>Restroom</span></button>
+  </div>
+</div>
+          <div class="home-body">
+            <div class="venue-switcher-card">
+              <div class="venue-tier-row">
+                <span class="venue-tier-badge" id="home-venue-tier">PRIMARY · ACCESSIBILITY</span>
+              </div>
+              <div class="venue-seg-row" role="group" aria-label="Select Demo Venue">
+                <button type="button" class="venue-seg-btn on" id="btn-venue-qeh-home" data-venue="qeh" aria-pressed="true" onclick="switchVenue('qeh')">QEH Hospital</button>
+                <button type="button" class="venue-seg-btn" id="btn-venue-hc-home" data-venue="harbour" aria-pressed="false" onclick="switchVenue('harbour')">Harbour City Mall</button>
+              </div>
+            </div>
+
+            <button type="button" class="mic-cta" id="btn-start-voice" onclick="openVoice()">
+              <span class="mic-badge" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="2" width="6" height="12" rx="3"/>
+                  <path d="M5 10a7 7 0 0 0 14 0M12 19v3M9 22h6"/>
+                </svg>
+              </span>
+              <span class="mic-cta-text">
+                <strong>Where to?</strong>
+                <span>Tap to speak your destination</span>
+              </span>
+            </button>
+
+            <div>
+              <h2 class="sec-title" id="home-dest-heading">Hospital Destinations</h2>
+              <div class="dest-stack">
+                <button type="button" class="dest-item-btn" data-dest-card="Emergency Room" onclick="startNavigation(this.dataset.destCard, 0)">
+                  <span class="dest-item-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>
+                  </span>
+                  <span class="dest-item-info">
+                    <span class="dest-item-name" id="home-name-0">Emergency Room</span>
+                    <span class="dest-item-meta" id="home-meta-er">G/F · 40 steps · Corridor A → B (Stairs alert)</span>
+                  </span>
+                  <svg class="rec-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+
+                <button type="button" class="dest-item-btn" data-dest-card="Outpatient Pharmacy" onclick="startNavigation(this.dataset.destCard, 0)">
+                  <span class="dest-item-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.5 20.5L3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7z"/><path d="M8.5 8.5l7 7"/></svg>
+                  </span>
+                  <span class="dest-item-info">
+                    <span class="dest-item-name" id="home-name-1">Outpatient Pharmacy</span>
+                    <span class="dest-item-meta" id="home-meta-1">G/F · 30 steps · Corridor A → South Wing</span>
+                  </span>
+                  <svg class="rec-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+
+                <button type="button" class="dest-item-btn" data-dest-card="Accessible Restroom" onclick="startNavigation(this.dataset.destCard, 0)">
+                  <span class="dest-item-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 9v6l3 4M9 13h6"/></svg>
+                  </span>
+                  <span class="dest-item-info">
+                    <span class="dest-item-name" id="home-name-2">Accessible Restroom</span>
+                    <span class="dest-item-meta" id="home-meta-2">G/F · 20 steps · Corridor A Left · Step-free</span>
+                  </span>
+                  <svg class="rec-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <nav class="bnav" aria-label="Patient App Navigation">
+            <button type="button" class="btab on" onclick="showPage('home')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+              <span>Home</span>
+            </button>
+            <button type="button" class="btab" onclick="openVoice()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/></svg>
+              <span>Voice</span>
+            </button>
+            <button type="button" class="btab" onclick="jumpTo('drift')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>
+              <span>Safety Pause</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- P1: VOICE INPUT -->
+        <div class="pg" id="pg-voice">
+          <div class="sbar navy">
+            <span class="sim-context">Simulation</span>
+            <div class="sbar-actions">
+              <button type="button" class="sbar-mode-btn" data-mode-toggle aria-pressed="false" onclick="toggleVisionMode()">Mode: Low-Vision</button>
+              <button type="button" class="sbar-audio-btn" data-audio-toggle aria-pressed="true" onclick="toggleAudio()">
+                <span class="sbar-audio-dot" aria-hidden="true"></span>
+                <span>Audio: ON</span>
+              </button>
+            </div>
+          </div>
+          <header class="sub-hdr navy">
+            <button type="button" class="back-btn" aria-label="Back to Home" onclick="showPage('home')">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <div class="hdr-title-wrap">
+              <div class="hdr-kicker">VOICE DESTINATION</div>
+              <h2 class="hdr-title">Speak Destination</h2>
+            </div>
+          </header>
+
+          <div class="voice-body">
+            <div class="voice-card">
+              <button type="button" class="mic-ring" id="btn-mic-listen" aria-label="Activate microphone for destination input" onclick="startVoiceCapture(true)">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="9" y="2" width="6" height="12" rx="3"/>
+                  <path d="M5 10a7 7 0 0 0 14 0M12 19v3M9 22h6"/>
+                </svg>
+              </button>
+              <div class="status-pill" id="voice-status-pill">LISTENING · SAY DESTINATION</div>
+              <div class="v-recog" id="vrecog" aria-live="polite">Listening…</div>
+              <p class="v-caption" id="vcaption">Speak clearly. Confirm before walking.</p>
+              <div class="v-fallback-note" id="voice-fallback-note">Microphone unavailable · Example destination only</div>
+            </div>
+
+            <div class="btn-group">
+              <button type="button" class="btn-primary" id="btn-voice-confirm" onclick="confirmVoiceDestination()">
+                Confirm &amp; Start Guidance
+              </button>
+              <button type="button" class="btn-secondary" id="btn-voice-retry" onclick="startVoiceCapture(true)">
+                Speak Again
+              </button>
+            </div>
+
+            <div class="quick-list">
+              <div class="sec-title">Quick Voice Presets</div>
+              <button type="button" class="quick-btn" data-voice-preset="Emergency Room" onclick="startNavigation(this.dataset.voicePreset, 0)">
+                <span id="voice-name-0">Emergency Room</span>
+                <span class="mono" id="voice-steps-er">40 steps</span>
+              </button>
+              <button type="button" class="quick-btn" data-voice-preset="Outpatient Pharmacy" onclick="startNavigation(this.dataset.voicePreset, 0)">
+                <span id="voice-name-1">Outpatient Pharmacy</span>
+                <span class="mono" id="voice-steps-1">30 steps</span>
+              </button>
+              <button type="button" class="quick-btn" data-voice-preset="Accessible Restroom" onclick="startNavigation(this.dataset.voicePreset, 0)">
+                <span id="voice-name-2">Accessible Restroom</span>
+                <span class="mono" id="voice-steps-2">20 steps</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- P2: ACTIVE NAVIGATION / STAIRS / IG-03 DRIFT / RE-ANCHORED / ARRIVED -->
+        <div class="pg" id="pg-nav">
+          <div class="sbar" id="nav-sbar">
+            <span class="sim-context">Simulation</span>
+            <div class="sbar-actions">
+              <button type="button" class="sbar-mode-btn" data-mode-toggle aria-pressed="false" onclick="toggleVisionMode()">Mode: Low-Vision</button>
+              <button type="button" class="sbar-audio-btn" data-audio-toggle aria-pressed="true" onclick="toggleAudio()">
+                <span class="sbar-audio-dot" aria-hidden="true"></span>
+                <span>Audio: ON</span>
+              </button>
+            </div>
+          </div>
+          <header class="sub-hdr" id="nav-hdr">
+            <button type="button" class="back-btn" aria-label="Back to Home" onclick="resetNavigation(true)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <div class="hdr-title-wrap">
+              <div class="hdr-kicker">NAVIGATING TO</div>
+              <h2 class="hdr-title" id="ndest">Emergency Room</h2>
+            </div>
+            <span class="loc-badge" id="loc-badge">±1.2m sim</span>
+          </header>
+
+          <div class="reroute-banner" id="reroute-banner" role="alert">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            <span id="reroute-banner-text">REROUTED · CORRIDOR B CLOSED (+8 STEPS)</span>
+          </div>
+
+          <!-- High-Contrast 2D Plan & Architectural White-Model 3D Corridor View -->
+          <div class="map-stage">
+            <div class="map-frame">
+              <div class="map-top-bar">
+                <span class="map-step-label" id="map-step-hud">STEP 0 / 40</span>
+                <div class="map-view-toggle" role="group" aria-label="Map View Mode">
+                  <button type="button" class="map-view-btn on" id="btn-view-2d" aria-pressed="true" onclick="setMapViewMode('2d')">2D Plan</button>
+                  <button type="button" class="map-view-btn" id="btn-view-3d" aria-pressed="false" onclick="setMapViewMode('3d')">3D View</button>
+                </div>
+              </div>
+              <div class="map-hud-bar">
+                <span class="map-drift-pill" id="map-drift-hud">Est. Drift: ±1.2m (simulated)</span>
+                <span id="map-mode-tag">2D PLAN</span>
+              </div>
+              <svg class="map-svg" id="nav-map-svg" viewBox="0 0 359 188" role="img" aria-label="High-contrast floor corridor map showing Corridor A, left tactile strip, South Wing, Corridor B, East Detour, and localization accuracy">
+              <title>Corridor Map and Tactile Anchor Status</title>
+              <defs>
+                <pattern id="tactile-pattern" width="6" height="8" patternUnits="userSpaceOnUse">
+                  <rect width="6" height="8" fill="#FEF3C7"/>
+                  <rect x="1" y="1" width="4" height="2" fill="#B45309"/>
+                  <rect x="1" y="5" width="4" height="2" fill="#B45309"/>
+                </pattern>
+                <pattern id="stairs-pattern" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <rect width="6" height="6" fill="#FDE68A"/>
+                  <line x1="0" y1="3" x2="6" y2="3" stroke="#92400E" stroke-width="2"/>
+                </pattern>
+              </defs>
+
+              <!-- Outer Structural Floor -->
+              <rect x="8" y="8" width="343" height="172" rx="10" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.5"/>
+
+              <!-- Corridors: A (left), Central Spine, South Wing + Detour connector, Corridor B, East Accessible Detour -->
+              <rect x="24" y="20" width="48" height="148" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+              <rect x="72" y="75" width="144" height="36" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+              <rect x="72" y="135" width="222" height="32" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+              <rect x="216" y="20" width="64" height="148" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+              <rect x="280" y="24" width="14" height="24" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+              <rect x="294" y="20" width="46" height="148" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+
+              <!-- Left Tactile Paving Strip along left wall of Corridor A -->
+              <rect id="map-tactile-strip" x="27" y="24" width="10" height="140" rx="3" fill="url(#tactile-pattern)" stroke="#B45309" stroke-width="1.5"/>
+
+              <!-- 10-Step Stairs Hazard Zone -->
+              <rect id="map-stairs-zone" x="128" y="77" width="36" height="32" rx="4" fill="url(#stairs-pattern)" stroke="#B45309" stroke-width="2"/>
+
+              <!-- Hot-Patch Corridor B Closure (hidden when Corridor B open) -->
+              <g id="map-hotpatch-layer" style="display:none;">
+                <rect x="220" y="66" width="56" height="62" rx="4" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <text x="248" y="101" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#991B1B">CLOSED</text>
+              </g>
+
+              <!-- Route Polyline -->
+              <polyline id="map-route-line" points="54,154 54,93 248,93 248,44" fill="none" stroke="#0E2F5A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+
+              <!-- Destination Markers -->
+              <rect x="38" y="22" width="30" height="20" rx="4" fill="#334155"/>
+              <text x="53" y="36" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF" id="svg-lbl-wc">WC</text>
+
+              <rect x="162" y="140" width="48" height="22" rx="4" fill="#065F46"/>
+              <text x="186" y="155" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF" id="svg-lbl-mid">PHARM</text>
+
+              <rect x="232" y="22" width="32" height="20" rx="4" fill="#0E2F5A"/>
+              <text x="248" y="36" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF" id="svg-lbl-main">ER</text>
+
+              <!-- Tactile Re-anchor Callout (visible during IG-03 / Re-anchored) -->
+              <g id="map-anchor-callout" style="display:none;">
+                <line x1="37" y1="93" x2="80" y2="40" stroke="#B45309" stroke-width="2"/>
+                <rect x="80" y="22" width="118" height="22" rx="5" fill="#FFF3C4" stroke="#B45309" stroke-width="1.5"/>
+                <text x="139" y="37" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#1C1300" id="svg-lbl-callout">LEFT TACTILE</text>
+              </g>
+
+              <!-- Detour Badge -->
+              <g id="map-detour-badge" style="display:none;">
+                <rect x="288" y="113" width="58" height="20" rx="4" fill="#FFF3C4" stroke="#B45309" stroke-width="1.5"/>
+                <text x="317" y="127" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#1C1300">DETOUR</text>
+              </g>
+
+              <!-- Error / Uncertainty Ring + User Position -->
+              <circle id="map-error-ring" cx="54" cy="154" r="14" fill="rgba(14,47,90,0.16)" stroke="#0E2F5A" stroke-width="2"/>
+              <circle id="map-user-dot" cx="54" cy="154" r="7" fill="#0E2F5A" stroke="#FFFFFF" stroke-width="2.5"/>
+
+              <!-- Floor Labels (All >=12px, zero border/line overlap) -->
+              <rect x="78" y="113" width="84" height="20" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+              <text x="120" y="127" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#0B1324" id="svg-lbl-corra">Corridor A</text>
+              <text x="146" y="68" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#92400E" id="svg-lbl-hazard">Stairs</text>
+              <rect x="210" y="45" width="76" height="19" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+              <text x="248" y="59" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#0B1324" id="svg-lbl-corrb">Corridor B</text>
+              </svg>
+              <div class="map-3d-wrap" id="nav-3d-wrap">
+                <canvas class="map-3d-canvas" id="nav-3d-canvas" width="359" height="188" role="img" aria-label="First-person Three.js architectural white-model 3D corridor view"></canvas>
+                <div class="hud-3d-overlay" id="hud-3d-overlay" aria-hidden="true">
+                  <div class="hud-3d-row">
+                    <span class="hud-3d-pill navy" id="hud-3d-sign">EMERGENCY ROOM · 40 STEPS</span>
+                    <span class="hud-3d-pill subtle" id="hud-3d-drag">3D · DRAG</span>
+                  </div>
+                  <div class="hud-3d-row">
+                    <span class="hud-3d-pill warn" id="hud-3d-hazard" style="display:none;"></span>
+                    <span class="hud-3d-pill danger" id="hud-3d-detour" style="display:none;"></span>
+                  </div>
+                  <div class="hud-3d-row center">
+                    <span class="hud-3d-pill" id="hud-3d-status" style="display:none;"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nav-body">
+            <!-- Subpanel A: Active 5-Step Nav + 10-Step Stairs -->
+            <div class="subpanel on" id="panel-active">
+              <div class="nav-main-row">
+                <div class="dir-box" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                </div>
+                <div>
+                  <div class="nav-action" id="s-action">Go straight along Corridor A</div>
+                  <div class="nav-seg-steps" id="s-dist">20 steps in this segment</div>
+                </div>
+              </div>
+
+              <div class="cadence-card">
+                <div class="cadence-top">
+                  <span>Voice guidance</span>
+                  <span id="cadence-counter">PULSE 1 / 5</span>
+                </div>
+                <div class="cadence-bars" id="cadence-bars" aria-hidden="true">
+                  <span class="cad-tick done"></span>
+                  <span class="cad-tick"></span>
+                  <span class="cad-tick"></span>
+                  <span class="cad-tick"></span>
+                  <span class="cad-tick"></span>
+                </div>
+                <div class="audio-cue" id="audio-cue">Voice: "Keep left tactile strip on cane. Walk 5 steps."</div>
+              </div>
+
+              <div class="stairs-alert" id="stairs-alert" role="alert">
+                <div class="stairs-ic" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M12 9v4M12 17h.01"/>
+                    <path d="M10.3 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="stairs-title">Stairs ahead in 10 steps</div>
+                  <div class="stairs-desc" id="stairs-desc">Slow down. Handrail on your right. Tactile warning active.</div>
+                </div>
+              </div>
+
+              <div>
+                <div class="prog-track" role="progressbar" aria-label="Route progress" aria-valuemin="0" aria-valuemax="40" aria-valuenow="0" id="prog-bar">
+                  <div class="prog-fill" id="prog-fill" style="width: 5%;"></div>
+                </div>
+                <div class="prog-meta" style="margin-top: 6px;">
+                  <span id="m-left">0 steps taken</span>
+                  <span id="m-right">40 steps left</span>
+                </div>
+              </div>
+
+              <div class="btn-group" style="margin-top: auto;">
+                <button type="button" class="btn-primary" id="btn-walk-step" onclick="walkOneStep()">
+                  Walk +1 Step <span class="kbd-inline" aria-hidden="true">↑</span>
+                </button>
+                <div class="walk-ctrl-row">
+                  <button type="button" class="btn-secondary btn-veer" id="btn-veer-right" aria-label="Veer Right (Simulate Drift)" onclick="veerRightDrift()">
+                    Veer Right <span class="kbd-inline dark" aria-hidden="true">→</span>
+                  </button>
+                  <button type="button" class="btn-secondary" id="btn-repeat-active-cue" aria-label="Repeat Cue" onclick="repeatCurrentCue()">
+                    Repeat Cue <span class="kbd-inline dark" aria-hidden="true">R</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subpanel B: IG-03 >5m DRIFT PAUSE & CONFIRM -->
+            <div class="subpanel" id="panel-drift" role="region" aria-label="Guidance paused">
+              <div class="drift-banner">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>
+                <span>Location uncertain · Guidance paused</span>
+              </div>
+
+              <div class="drift-box">
+                <div class="drift-title">Stop and check your position</div>
+                <div class="drift-quote" id="drift-quote">
+                  "Signal uncertain. Please pause. Can you confirm the tactile strip on your left?"
+                </div>
+                <div class="tactile-strip-hint">
+                  <div class="tactile-motif" aria-hidden="true"><span></span><span></span><span></span></div>
+                  <span id="drift-hint-text">Sweep cane left to locate the raised corridor tactile strip before resuming.</span>
+                </div>
+              </div>
+
+              <div class="btn-group" style="margin-top: auto;">
+                <button type="button" class="btn-primary danger" id="btn-confirm-tactile" onclick="confirmLeftTactile()">
+                  Confirm Left Tactile Strip
+                </button>
+                <button type="button" class="btn-secondary" id="btn-repeat-drift-cue" onclick="repeatDriftCue()">
+                  Repeat Audio Cue
+                </button>
+                <button type="button" class="btn-secondary" onclick="resetNavigation(true)">End route and go home</button>
+              </div>
+            </div>
+
+            <!-- Subpanel C: RE-ANCHORED (±1.2m simulated) -->
+            <div class="subpanel" id="panel-reanchor" role="status">
+              <div class="ok-banner">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                <span>RE-ANCHORED · ±1.2m SIMULATED</span>
+              </div>
+
+              <div class="ok-box">
+                <div class="ok-title">Position Re-anchored</div>
+                <p class="ok-desc" id="reanchor-desc">Confirmed Corridor A left tactile strip. Cumulative drift (&gt;5.0m) cleared.</p>
+                <div class="ok-grid">
+                  <div class="ok-cell">
+                    <div class="ok-cell-lbl">ANCHOR MATCHED</div>
+                    <div class="ok-cell-val" id="reanchor-anchor-val">Left Tactile Strip</div>
+                  </div>
+                  <div class="ok-cell">
+                    <div class="ok-cell-lbl">ACCURACY</div>
+                    <div class="ok-cell-val">±1.2m simulated</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="btn-group" style="margin-top: auto;">
+                <button type="button" class="btn-primary ok" id="btn-resume-nav" onclick="resumeGuidance()">
+                  Resume 5-Step Guidance
+                </button>
+              </div>
+            </div>
+
+            <!-- Subpanel D: ARRIVED -->
+            <div class="subpanel" id="panel-arrived">
+              <div class="arr-card">
+                <div class="arr-icon" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+                </div>
+                <div class="arr-title">You have arrived</div>
+                <p class="arr-sub" id="adest">Emergency Room · Queen Elizabeth Hospital</p>
+                <p class="arr-sub mono" id="arrived-steps-summary">40 steps completed · 5-step cadence</p>
+              </div>
+
+              <div class="fb-row">
+                <button type="button" class="fb-btn" id="btn-fb-good" onclick="selectArrivalFb(this)">Route Accurate</button>
+                <button type="button" class="fb-btn" id="btn-fb-issue" onclick="selectArrivalFb(this)">Report Offset</button>
+              </div>
+
+              <div class="btn-group" style="margin-top: auto;">
+                <button type="button" class="btn-primary" id="btn-back-home" onclick="resetNavigation(true)">
+                  Back to Home
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EYES-FREE SCREEN CURTAIN (OVERLAYS PHONE SCREEN) -->
+        <div class="screen-curtain" id="screen-curtain" aria-label="Eyes-Free Screen Curtain">
+          <div class="curtain-top">
+            <span class="curtain-status">
+              <span class="curtain-dot" id="curtain-dot"></span>
+              <span>SCREEN CURTAIN ACTIVE · AUDIO FIRST</span>
+            </span>
+            <span id="curtain-meta" class="mono">STEP 0/40 · ±1.2m</span>
+          </div>
+
+          <div class="curtain-reroute" id="curtain-reroute-banner">
+            REROUTED · CORRIDOR B CLOSED · EAST DETOUR (+8 STEPS)
+          </div>
+
+          <div class="curtain-touch" id="curtain-touch-zone" tabindex="0" role="button" aria-label="Blind touch surface. Tap once to walk, double tap to repeat cue, hold 600ms to confirm tactile strip, swipe right to simulate drift.">
+            <div class="curtain-ring-wrap" id="curtain-ring-wrap" aria-hidden="true">
+              <svg class="curtain-ring-svg" width="96" height="96" viewBox="0 0 96 96">
+                <circle cx="48" cy="48" r="42" fill="none" stroke="#1E293B" stroke-width="4"/>
+                <circle class="curtain-ring-arc" id="curtain-ring-arc" cx="48" cy="48" r="42" fill="none" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+              </svg>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 18a6 6 0 0 0 6-6V7a6 6 0 1 0-12 0v5a6 6 0 0 0 6 6z"/>
+                <path d="M12 18v4M8 22h8"/>
+              </svg>
+            </div>
+            <div class="curtain-phase" id="curtain-phase">5-STEP GUIDANCE</div>
+            <div class="curtain-caption" id="curtain-caption">Voice: "Keep left tactile strip on cane. Walk straight along Corridor A."</div>
+            <div class="curtain-fb" id="curtain-fb">Touch anywhere above to operate eyes-free</div>
+          </div>
+
+          <div class="curtain-footer">
+            <div class="curtain-hints">Tap: Walk · Double-tap: Repeat · Hold: Confirm · Swipe →: Drift</div>
+            <button type="button" class="btn-exit-curtain" id="btn-exit-eyes-free" onclick="setVisionMode('low-vision')">
+              Exit Eyes-Free
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ VENUE ADMIN DASHBOARD (MAP V1.4 CORRIDOR HOT-PATCH DEFAULT) ══ -->
+  <section class="panel" id="view-admin" aria-label="Venue Admin Dashboard">
+    <div class="admin-shell">
+      <aside class="admin-side">
+        <div class="admin-brand">
+          <div class="admin-brand-name">InnerGuide Ops</div>
+          <div class="admin-brand-sub">Venue Accessibility Console</div>
+        </div>
+
+        <button type="button" class="admin-nav-btn on" data-dview="map" onclick="switchAdminView('map', this)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+          <span>Map v1.4 Hot-Patch</span>
+        </button>
+
+        <button type="button" class="admin-nav-btn" data-dview="poi" onclick="switchAdminView('poi', this)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>POIs &amp; Anchors</span>
+        </button>
+
+        <button type="button" class="admin-nav-btn" data-dview="metrics" onclick="switchAdminView('metrics', this)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <span>Simulated Metrics</span>
+        </button>
+
+        <div class="admin-sim-box">
+          <span class="sim-tag">SIMULATED DEMO DATA</span>
+          <span>Floor-plan telemetry, corridor status, and usage metrics are simulated for service-design review.</span>
+        </div>
+      </aside>
+
+      <div class="admin-main">
+        <header class="admin-hdr">
+          <h2 id="admin-title">Map v1.4 · Corridor Hot-Patch</h2>
+          <div class="admin-hdr-right">
+            <span class="sim-tag">SIMULATED DEMO DATA</span>
+            <label for="venue-select" class="visually-hidden">Select Hospital Venue</label>
+            <select id="venue-select" class="venue-sel">
+              <option>Queen Elizabeth Hospital · G/F</option>
+              <option>Queen Elizabeth Hospital · 1/F</option>
+              <option>Queen Elizabeth Hospital · 2/F</option>
+            </select>
+          </div>
+        </header>
+
+        <!-- Admin Tab 1 (DEFAULT): Map v1.4 Corridor Hot-Patch -->
+        <div class="d-view on" id="dv-map">
+          <div class="hotpatch-bar">
+            <div class="hotpatch-info">
+              <strong id="hotpatch-heading">Corridor B · Hot-Patch Control</strong>
+              <span id="hotpatch-status-text">Normal operation: Corridor B open (Emergency Room 40 steps). Toggle to close Corridor B and push detour.</span>
+            </div>
+            <div class="hotpatch-actions">
+              <button type="button" class="hotpatch-toggle" id="btn-hotpatch-toggle" aria-pressed="false" onclick="toggleHotPatch()">
+                Corridor B Open (Normal Route)
+              </button>
+              <button type="button" class="tbl-action" id="btn-return-patient" onclick="returnToPatientView()">
+                Return to Patient
+              </button>
+            </div>
+          </div>
+
+          <div class="map-card">
+            <div class="map-card-hdr">
+              <h3>Map v1.4 · Tactile Anchors &amp; Hazard Zones</h3>
+              <span class="live-tag" id="map-sync-badge">LIVE SYNC · CORRIDOR B OPEN</span>
+            </div>
+
+            <svg class="admin-map-svg" viewBox="0 0 700 268" role="img" aria-label="Admin Map v1.4 floor plan showing Entrance, Corridor A left tactile strip, 10-step stairs hazard trigger, Corridor B hot-patch status, East Accessible Detour, and Emergency Room">
+              <title>Map v1.4 Corridor Hot-Patch Floor Plan</title>
+              <defs>
+                <pattern id="adm-tactile" width="8" height="8" patternUnits="userSpaceOnUse">
+                  <rect width="8" height="8" fill="#FEF3C7"/>
+                  <rect x="1" y="1" width="6" height="2.5" fill="#B45309"/>
+                  <rect x="1" y="5" width="6" height="2.5" fill="#B45309"/>
+                </pattern>
+                <pattern id="adm-stairs" width="8" height="6" patternUnits="userSpaceOnUse">
+                  <rect width="8" height="6" fill="#FDE68A"/>
+                  <line x1="0" y1="3" x2="8" y2="3" stroke="#92400E" stroke-width="2"/>
+                </pattern>
+              </defs>
+
+              <rect x="16" y="16" width="668" height="236" rx="12" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.5"/>
+
+              <!-- Architectural Corridors -->
+              <rect x="52" y="36" width="90" height="196" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+              <rect x="142" y="106" width="320" height="60" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+              <rect x="142" y="186" width="460" height="40" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+              <rect x="462" y="36" width="118" height="196" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+              <rect x="580" y="42" width="22" height="32" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+              <rect x="602" y="36" width="64" height="196" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+
+              <!-- Left Tactile Strip Anchor along Corridor A -->
+              <rect x="58" y="42" width="18" height="184" rx="4" fill="url(#adm-tactile)" stroke="#B45309" stroke-width="1.5"/>
+              <circle cx="67" cy="136" r="8" fill="#B45309"/>
+              <line x1="74" y1="129" x2="152" y2="82" stroke="#B45309" stroke-width="1.5"/>
+              <text x="156" y="84" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#92400E" id="adm-lbl-anchor">Tactile Anchor A1</text>
+
+              <!-- 10-Step Stairs Hazard Trigger -->
+              <rect x="276" y="108" width="64" height="56" rx="4" fill="url(#adm-stairs)" stroke="#B45309" stroke-width="2"/>
+              <text x="308" y="96" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#92400E" id="adm-lbl-hazard">10-Step Stairs</text>
+
+              <!-- Corridor B Hot-Patch Zone -->
+              <g id="adm-hotpatch-zone" style="display:none;">
+                <rect x="468" y="102" width="106" height="72" rx="6" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2" stroke-dasharray="6 4"/>
+                <text x="521" y="135" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#991B1B" id="adm-lbl-closed-1">CORRIDOR B</text>
+                <text x="521" y="154" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#991B1B" id="adm-lbl-closed-2">CLOSED</text>
+              </g>
+
+              <!-- Active Safe Route Line -->
+              <polyline id="adm-reroute-line" points="98,208 98,136 521,136 521,68" fill="none" stroke="#0E2F5A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+
+              <!-- Wayfinding POIs -->
+              <rect x="70" y="196" width="76" height="26" rx="6" fill="#0E2F5A"/>
+              <text x="108" y="213" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF">Entrance</text>
+
+              <rect x="470" y="42" width="102" height="28" rx="6" fill="#0E2F5A"/>
+              <text x="521" y="60" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF" id="adm-lbl-main">Emergency</text>
+
+              <rect x="260" y="193" width="96" height="26" rx="6" fill="#065F46"/>
+              <text x="308" y="210" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF" id="adm-lbl-mid">Pharmacy</text>
+
+              <text x="634" y="142" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#334155" id="adm-lbl-detour-1">East</text>
+              <text x="634" y="158" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#334155" id="adm-lbl-detour-2">Detour</text>
+            </svg>
+
+            <div class="map-legend">
+              <span class="leg-item"><span class="leg-swatch" style="background:#0E2F5A;"></span>Active 5-Step Route</span>
+              <span class="leg-item"><span class="leg-swatch" style="background:#B45309;"></span>Left Tactile Strip Anchor</span>
+              <span class="leg-item"><span class="leg-swatch" style="background:#FDE68A;border:1.5px solid #B45309;"></span>10-Step Stairs Trigger</span>
+              <span class="leg-item"><span class="leg-swatch" style="background:#FEF2F2;border:1.5px dashed #B91C1C;"></span>Corridor Hot-Patch Closure</span>
+            </div>
+          </div>
+
+          <div class="stat-strip">
+            <div class="stat-card">
+              <div class="stat-lbl">Map Revision</div>
+              <div class="stat-val">v1.4</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-lbl">Tactile Anchors</div>
+              <div class="stat-val">4</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-lbl">Hazard Triggers</div>
+              <div class="stat-val">2</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-lbl">Re-anchor Spec</div>
+              <div class="stat-val">±1.2m</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Tab 2: POIs & Tactile Anchors -->
+        <div class="d-view" id="dv-poi">
+          <table class="poi-table">
+            <caption>Verified POIs, tactile paving anchors, and stairs triggers (SIMULATED DEMO DATA)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Destination / Anchor</th>
+                <th scope="col">Location</th>
+                <th scope="col">Safety Attribute</th>
+                <th scope="col">Status</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Emergency Room</strong></td>
+                <td>G/F · North Wing</td>
+                <td>5-step cadence verified</td>
+                <td><span class="pill-ok" id="poi-st-0">Verified</span></td>
+                <td><button type="button" class="tbl-action" onclick="togglePoiStatus('poi-st-0')">Toggle</button></td>
+              </tr>
+              <tr>
+                <td><strong>Corridor A Tactile Anchor</strong></td>
+                <td>G/F · Left Wall</td>
+                <td>IG-03 ±1.2m re-anchor</td>
+                <td><span class="pill-ok" id="poi-st-1">Verified</span></td>
+                <td><button type="button" class="tbl-action" onclick="togglePoiStatus('poi-st-1')">Toggle</button></td>
+              </tr>
+              <tr>
+                <td><strong>Corridor B Stairs Trigger</strong></td>
+                <td>G/F · Central Spine</td>
+                <td>10-step pre-alert</td>
+                <td><span class="pill-ok" id="poi-st-2">Verified</span></td>
+                <td><button type="button" class="tbl-action" onclick="togglePoiStatus('poi-st-2')">Toggle</button></td>
+              </tr>
+              <tr>
+                <td><strong>Radiology</strong></td>
+                <td>2/F · East Wing</td>
+                <td>Staircase access only</td>
+                <td><span class="pill-warn" id="poi-st-3">Needs Review</span></td>
+                <td><button type="button" class="tbl-action" onclick="togglePoiStatus('poi-st-3')">Toggle</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Admin Tab 3: Simulated Metrics & Feedback -->
+        <div class="d-view" id="dv-metrics">
+          <div class="stat-strip">
+            <div class="stat-card">
+              <div class="stat-lbl">Simulated Trips (30d)</div>
+              <div class="stat-val">3,847</div>
+              <div class="stat-delta">+12% vs baseline</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-lbl">Completion Rate</div>
+              <div class="stat-val">94%</div>
+              <div class="stat-delta">+2% vs baseline</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-lbl">Re-anchor Recovery</div>
+              <div class="stat-val">±1.2m</div>
+              <div class="stat-delta">Left tactile strip</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-lbl">Average Walk Time</div>
+              <div class="stat-val">2.3m</div>
+              <div class="stat-delta">-0.2 min faster</div>
+            </div>
+          </div>
+
+          <div class="dash-split">
+            <div class="dash-card">
+              <h3>Top 5 Simulated Routes</h3>
+              <div class="route-row"><span>Entrance → Emergency Room</span><span class="bar-wrap"><span class="mini-bar" style="width:76px;"></span><span class="mono">847</span></span></div>
+              <div class="route-row"><span>Emergency Room → Pharmacy</span><span class="bar-wrap"><span class="mini-bar" style="width:58px;"></span><span class="mono">634</span></span></div>
+              <div class="route-row"><span>Entrance → Radiology</span><span class="bar-wrap"><span class="mini-bar" style="width:44px;"></span><span class="mono">476</span></span></div>
+              <div class="route-row"><span>Elevator → Outpatient 12</span><span class="bar-wrap"><span class="mini-bar" style="width:30px;"></span><span class="mono">312</span></span></div>
+              <div class="route-row"><span>Pharmacy → Main Exit</span><span class="bar-wrap"><span class="mini-bar" style="width:22px;"></span><span class="mono">228</span></span></div>
+            </div>
+
+            <div class="dash-card">
+              <h3>Simulated Issue Reports</h3>
+              <div class="fb-item">
+                <div class="fb-head"><strong>Corridor B Obstruction</strong><span class="pill-ok">Hot-Patched</span></div>
+                <p class="fb-desc">Temporary barrier detected; Map v1.4 routes users via Corridor A tactile strip.</p>
+                <div class="fb-meta">SIMULATED · Report #3821</div>
+              </div>
+              <div class="fb-item">
+                <div class="fb-head"><strong>Radiology 2/F Offset</strong><span class="pill-warn" id="fb-st-1">Pending</span></div>
+                <p class="fb-desc">Reported 10m drift near Radiology reception; scheduled for tactile anchor check.</p>
+                <div class="fb-meta">SIMULATED · Report #2974</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="admin-footer">
+          SIMULATED DEMO DATA — Values shown are illustrative service-design prototype data, not live hospital deployment telemetry.
+        </footer>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- PROJECT BRIEF MODAL (ORIGIN, USER BOUNDARY, CORE LOOP & HONEST BOUNDARY) -->
+<div class="modal-backdrop" id="project-brief-modal" role="dialog" aria-modal="true" aria-labelledby="brief-modal-title" hidden onclick="if(event.target===this)closeProjectBrief()">
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <h2 id="brief-modal-title">InnerGuide · Service &amp; Interaction Brief</h2>
+      <button type="button" class="modal-close-btn" id="btn-close-brief" onclick="closeProjectBrief()">Close</button>
+    </div>
+    <div class="brief-grid">
+      <section class="brief-block">
+        <div class="brief-kicker">01 · ORIGIN &amp; REFRAMING</div>
+        <h3 class="brief-heading">Osaka Umeda → Harbour City → QEH Hospital</h3>
+        <p class="brief-text">Started from personal disorientation inside Osaka Umeda Station, translated into Hong Kong's Harbour City concourse, and reframed through the Curb-Cut Effect onto the most demanding inclusive design case: non-visual hospital wayfinding.</p>
+      </section>
+      <section class="brief-block">
+        <div class="brief-kicker">02 · USER BOUNDARY</div>
+        <h3 class="brief-heading">Primary Accessibility vs. Mall Extension</h3>
+        <p class="brief-text"><strong>Primary:</strong> Blind patients using the audio-first Eyes-Free Screen Curtain and Low-Vision visitors using high-contrast 2D/3D cues. <strong>Secondary Extension:</strong> Spatial support for easily disoriented visitors navigating multi-wing shopping complexes.</p>
+      </section>
+      <section class="brief-block">
+        <div class="brief-kicker">03 · CORE INTERACTION LOOP</div>
+        <h3 class="brief-heading">Cadence, Safety Pause &amp; Live Rerouting</h3>
+        <p class="brief-text">Voice-first destination capture feeds 5-step pacing cues, 10-step stair/escalator alerts, automatic &gt;5.0m drift lockout with left tactile/shopfront re-anchoring, and Map v1.4 staff corridor hot-patching.</p>
+      </section>
+      <section class="brief-block boundary">
+        <div class="brief-kicker">04 · HONEST EVIDENCE BOUNDARY</div>
+        <h3 class="brief-heading">Deterministic Simulation Disclaimer</h3>
+        <p class="brief-text">All drift estimates (<strong>±1.2m simulated</strong>) and venue telemetry (<strong>SIMULATED DEMO DATA</strong>) are deterministic interaction prototype models built for service-design evaluation—not live indoor SLAM or clinical trials.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script defer src="../three.min.js" onerror="window.__threeLoadFailed=true"></script>
+<script src="../guide.js"></script>
+</body>
+</html>
