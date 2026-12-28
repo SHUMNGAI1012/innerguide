@@ -202,12 +202,12 @@
       defaultDest: 'Emergency Room',
       defaultViewMode: '2d',
       voiceSimSeq: ['Emer…', 'Emergency…', 'Emergency Room'],
-      switchTts: 'Switched to Queen Elizabeth Hospital, primary accessibility mode.',
+      switchTts: 'Queen Elizabeth Hospital. Ground floor. Three destinations available.',
       hazardNoun: 'Stairs',
-      hazardDesc: 'Slow down. Handrail on your right. Tactile warning active.',
+      hazardDesc: 'Slow down. Handrail on your right. ',
       hazard10Tts: 'Caution. Stairs ahead in 10 steps. Slow down, handrail on your right.',
       driftPrompt: 'Signal uncertain. Please pause. Can you confirm the tactile strip on your left?',
-      driftHintText: 'Sweep cane left to locate the raised corridor tactile strip before resuming.',
+      driftHintText: 'Practice only. If you cannot confirm the strip, stay paused or end the route.',
       confirmBtnLabel: 'Confirm Left Tactile Strip',
       reanchorDesc: 'Confirmed Corridor A left tactile strip. Cumulative drift (>5.0m) cleared.',
       reanchorVal: 'Left Tactile Strip',
@@ -262,12 +262,12 @@
       defaultDest: 'MTR Tsim Sha Tsui Exit L6',
       defaultViewMode: '3d',
       voiceSimSeq: ['MTR…', 'MTR Exit…', 'MTR Tsim Sha Tsui Exit L6'],
-      switchTts: 'Switched to Harbour City Mall, secondary wayfinding extension.',
+      switchTts: 'Harbour City Mall. Level two. Three destinations available.',
       hazardNoun: 'Escalator',
       hazardDesc: 'Slow down. Handrail on your right. Level transition active.',
       hazard10Tts: 'Caution. Escalator ahead in 10 steps. Slow down, handrail on your right.',
       driftPrompt: 'Signal uncertain. Please pause. Can you confirm the guiding strip along the left shopfront?',
-      driftHintText: 'Check the tactile guiding strip along the left shopfront edge before resuming.',
+      driftHintText: 'Practice only. If you cannot confirm the guiding strip, stay paused or end the route.',
       confirmBtnLabel: 'Confirm Left Guiding Strip',
       reanchorDesc: 'Confirmed Ocean Terminal left shopfront guiding strip. Cumulative drift (>5.0m) cleared.',
       reanchorVal: 'Left Shopfront Strip',
@@ -336,7 +336,7 @@
   let visionMode = 'low-vision'; // 'low-vision' | 'eyes-free'
   let curtainTapTimer = null;
   let curtainHoldTimer = null;
-  let mapViewMode = '2d'; // '2d' | '3d'
+  let mapViewMode = 'guide'; // 'guide' | '2d' | '3d'
   const corridor3D = { step: 0, veer: 0, yaw: 0, lookYaw: 0, lookPitch: 0, dragging: false, rafId: null };
   const threeEngine = {
     initialized: false,
@@ -356,12 +356,19 @@
 
   function announcePolite(msg) {
     const el = document.getElementById('sr-polite');
-    if (el) el.textContent = msg;
+    if (!el) return;
+    clearTimeout(el.liveTimer);
+    el.textContent='';
+    if(msg) el.liveTimer=setTimeout(()=>el.textContent=msg,85);
   }
 
   function announceAlert(msg) {
+    if(msg) announcePolite('');
     const el = document.getElementById('sr-alert');
-    if (el) el.textContent = msg;
+    if (!el) return;
+    clearTimeout(el.liveTimer);
+    el.textContent='';
+    if(msg) el.liveTimer=setTimeout(()=>el.textContent=msg,85);
   }
 
   function unlockAudio() {
@@ -405,21 +412,23 @@
     stopSpeech();
     if (!audioEnabled) return;
     try {
-      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance !== 'function') return;
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance !== 'function') return audioProblem();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'en-US';
-      u.rate = 0.95;
+      u.rate = Number(document.getElementById('rate').value);
+      u.onerror = e => { if(!['interrupted','canceled'].includes(e.error)) audioProblem(); };
+      u.onstart = () => {document.getElementById('speech-note').hidden=true;};
       u.pitch = 1.0;
       const voices = typeof window.speechSynthesis.getVoices === 'function' ? window.speechSynthesis.getVoices() : [];
       const enVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en'));
       if (enVoice) u.voice = enVoice;
       window.speechSynthesis.speak(u);
-    } catch {}
+    } catch {audioProblem();}
   }
 
   function triggerVibrate(pattern) {
     try {
-      if (navigator && typeof navigator.vibrate === 'function') {
+      if (document.getElementById('vibration').getAttribute('aria-pressed')==='true' && typeof navigator.vibrate === 'function') {
         navigator.vibrate(pattern);
       }
     } catch {}
@@ -442,8 +451,7 @@
 
   function playEarcon(kind) {
     lastEarconKind = kind;
-    if (!audioEnabled) return;
-    const ctx = unlockAudio();
+    const ctx = audioEnabled ? unlockAudio() : null;
     if (kind === 'step') {
       triggerVibrate(35);
       if (ctx) {
@@ -476,33 +484,17 @@
     }
   }
 
-  function syncAudioButtons() {
-    const label = audioEnabled ? 'Audio: ON' : 'Audio: OFF';
-    const globalBtn = document.getElementById('btn-audio-global');
-    if (globalBtn) {
-      globalBtn.textContent = label;
-      globalBtn.setAttribute('aria-pressed', String(audioEnabled));
-      globalBtn.classList.toggle('on', audioEnabled);
-    }
-    document.querySelectorAll('[data-audio-toggle]').forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(audioEnabled));
-      const spans = btn.querySelectorAll('span');
-      const textSpan = spans.length ? spans[spans.length - 1] : btn;
-      textSpan.textContent = label;
-    });
+  function syncAudioButtons(){
+    const button=document.getElementById('speech-toggle');
+    button.querySelector('span').textContent = audioEnabled?'Audio on':'Audio off';
+    button.setAttribute('aria-pressed',String(audioEnabled));
   }
-
-  function toggleAudio() {
-    audioEnabled = !audioEnabled;
-    syncAudioButtons();
-    if (!audioEnabled) {
-      stopSpeech();
-      announcePolite('Audio guidance turned off.');
-    } else {
-      unlockAudio();
-      playEarcon('step');
-      announcePolite('Audio guidance turned on.');
-    }
+  function toggleAudio(){
+    if(preferences.reader) preferences.reader=false;
+    preferences.audio=!audioEnabled;
+    applyPreferences();
+    if(audioEnabled) {playEarcon('step');speakText('Audio on.');}
+    else announcePolite('App audio off. Screen reader announcements are still available.');
   }
 
   function cleanCueText(cue) {
@@ -595,32 +587,14 @@
     renderCurtainState();
   }
 
-  function runSimulatedVoiceCapture(showFallbackNote) {
+  function micUnavailable(){
     clearVoiceSession();
-    const recogEl = document.getElementById('vrecog');
-    const pillEl = document.getElementById('voice-status-pill');
-    const capEl = document.getElementById('vcaption');
-    const fbEl = document.getElementById('voice-fallback-note');
-
-    if (fbEl) fbEl.classList.toggle('on', Boolean(showFallbackNote));
-    pillEl.textContent = 'LISTENING · SAY DESTINATION';
-    pillEl.classList.remove('ready');
-    recogEl.textContent = 'Listening…';
-    capEl.textContent = 'Speak clearly. Confirm before walking.';
-
-    const seq = getVenue().voiceSimSeq;
-    let idx = 0;
-    voiceTimerId = setInterval(() => {
-      if (idx < seq.length) {
-        const val = seq[idx++];
-        recogEl.textContent = val;
-        if (idx === seq.length) {
-          finalizeVoiceRecognition(val, showFallbackNote);
-        }
-      } else {
-        clearVoiceTimer();
-      }
-    }, 320);
+    document.getElementById('btn-voice-confirm').disabled=true;
+    document.getElementById('voice-status-pill').textContent='Voice input unavailable';
+    document.getElementById('vrecog').textContent='Choose from the list';
+    const msg='No destination selected. Try again or use the destination buttons below.';
+    document.getElementById('vcaption').textContent=msg;
+    announcePolite(msg); speakText(msg);
   }
 
   function setDemoBarActive(key) {
@@ -631,20 +605,31 @@
   }
 
   function showSurface(surface) {
+    const skip=document.querySelector('.skip');
+    const home=surface==='patient' && document.getElementById('pg-home').classList.contains('on');
+    skip.href=home?'#destination-choices':'#start';
+    skip.textContent=home?'Skip to voice and destinations':'Skip to main controls';
+    document.getElementById('try-3d').hidden = surface !== 'patient' || !document.getElementById('pg-home').classList.contains('on');
     document.querySelector('#btn-mob-admin').textContent = surface === 'admin' ? 'Return' : 'Admin';
     document.getElementById('view-patient').classList.toggle('on', surface === 'patient');
     document.getElementById('view-admin').classList.toggle('on', surface === 'admin');
   }
 
   function showPage(pageKey) {
+    if (pageKey !== 'nav') setMapViewMode('guide', true);
+    if (pageKey==='home' && visionMode==='eyes-free') setVisionMode('low-vision', true);
     if (pageKey !== 'voice') clearVoiceSession();
     if (pageKey !== 'nav') { announceAlert(''); announcePolite(''); }
-    if (pageKey === 'home') { highlightPlan(); stopSpeech(); focusStep('.home-hdr h1'); }
-    if (pageKey === 'voice') focusStep('#pg-voice h2');
-    showSurface('patient');
+    if (pageKey === 'home' && new URLSearchParams(location.search).get('view')==='3d') {
+      const url=new URL(location.href);url.searchParams.delete('view');history.replaceState(null,'',url);
+    }
+    if (pageKey === 'home') {window.scrollTo(0,0); highlightPlan(); stopSpeech(); if (!document.activeElement.closest('.venue-seg-row')) focusStep('.home-hdr h1'); }
+    if (pageKey === 'voice') focusStep('#pg-voice h1');
     document.querySelectorAll('.pg').forEach((pg) => pg.classList.remove('on'));
     document.getElementById('pg-' + pageKey).classList.add('on');
+    showSurface('patient');
     if (pageKey === 'home') setDemoBarActive('home');
+    mountCorridor(pageKey);
     renderCurtainState();
   }
 
@@ -656,6 +641,7 @@
   }
 
   function startVoiceCapture(preferMic = true) {
+    stopSpeech();
     document.getElementById('btn-voice-confirm').disabled = true;
     clearVoiceSession();
     const recogEl = document.getElementById('vrecog');
@@ -666,12 +652,12 @@
     pillEl.textContent = 'LISTENING · SAY DESTINATION';
     pillEl.classList.remove('ready');
     recogEl.textContent = 'Listening…';
-    capEl.textContent = 'Speak clearly. Confirm before walking.';
+    capEl.textContent = 'Say a destination in English. Confirm to start practice.';
     if (fbEl) fbEl.classList.remove('on');
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!preferMic || !SpeechRec) {
-      runSimulatedVoiceCapture(true);
+      micUnavailable();
       return;
     }
 
@@ -680,7 +666,7 @@
     const fallbackOnce = () => {
       if (settled) return;
       settled = true;
-      runSimulatedVoiceCapture(true);
+      micUnavailable();
     };
 
     try {
@@ -755,13 +741,18 @@
 
   function setSubpanel(key) {
     const previousMode = navMode;
-    if (key !== 'drift' && previousMode !== key) announceAlert('');
+    if (previousMode !== key) { announceAlert('');announcePolite(''); }
     if (key === 'drift') { announcePolite(''); focusStep('.drift-title'); }
     if (key === 'reanchor') focusStep('#btn-resume-nav');
-    if (key === 'arrived') focusStep('#btn-fb-good');
-    if (key === 'active' && previousMode === 'reanchor') focusStep('#btn-walk-step');
+    if (key === 'arrived') focusStep('.arr-title');
+    if (key === 'active' && ['reanchor','paused'].includes(previousMode)) focusStep('#next-cue');
+    if(key!=='active') {
+      stopMapWait();
+      if(corridor3D.rafId!==null) cancelAnimationFrame(corridor3D.rafId);
+      corridor3D.rafId=null;
+    }
     navMode = key;
-    ['active', 'drift', 'reanchor', 'arrived'].forEach((k) => {
+    ['active', 'drift', 'reanchor', 'arrived', 'paused'].forEach((k) => {
       document.getElementById('panel-' + k).classList.toggle('on', k === key);
     });
   }
@@ -796,64 +787,68 @@
     };
   }
 
+  function stepCount(n) { return n + (n===1 ? ' step' : ' steps'); }
+
+  // Directions and replay share the same route geometry, including off-cadence corners.
   function getSegmentMeta(step) {
     const route = getActiveRoute();
-    const total = route.totalSteps;
-    if (step >= total) {
-      return { action: 'Arrived at ' + currentDestination, seg: '0 steps remaining' };
-    }
-    if (currentDestination === 'Accessible Restroom') {
-      return {
-        action: 'Go straight along Corridor A Left',
-        seg: (total - step) + ' steps remaining · Step-free'
-      };
-    }
-    if (currentDestination === 'Accessible Restroom & Lift') {
-      return {
-        action: 'Walk along Ocean Terminal Left Concourse',
-        seg: (total - step) + ' steps remaining · Step-free'
-      };
-    }
-    if (currentDestination === 'Outpatient Pharmacy') {
-      return {
-        action: step < 4 ? 'Enter Corridor A toward South Wing' : 'Walk straight along South Wing',
-        seg: (total - step) + ' steps to Pharmacy'
-      };
-    }
-    if (currentDestination === 'Gateway Arcade Atrium') {
-      return {
-        action: step < 4 ? 'Enter Ocean Terminal toward Canton Road Wing' : 'Walk straight along Canton Road Wing',
-        seg: (total - step) + ' steps to Atrium'
-      };
-    }
-    if (currentDestination === 'MTR Tsim Sha Tsui Exit L6') {
-      if (route.rerouted) {
-        if (step < 8) return { action: 'Walk straight along Ocean Terminal strip', seg: (8 - step) + ' steps to Gateway Spine' };
-        if (step < route.stairsStep) return { action: step >= 15 ? 'Approach Gateway Spine Escalator' : 'Turn right into Gateway Spine', seg: (route.stairsStep - step) + ' steps to escalator' };
-        if (step < 37) return { action: 'Detour via South Arcade', seg: (37 - step) + ' steps to Ocean Centre' };
-        return { action: 'Walk north via Ocean Centre Detour', seg: (total - step) + ' steps to MTR Exit L6' };
-      }
-      if (step < 10) return { action: 'Walk straight along Ocean Terminal strip', seg: (10 - step) + ' steps to Gateway corner' };
-      if (step < route.stairsStep) return { action: step >= 15 ? 'Approach Gateway Spine Escalator' : 'Turn right into Gateway Spine', seg: (route.stairsStep - step) + ' steps to escalator' };
-      if (step < 30) return { action: 'Continue into Gateway Link North', seg: (30 - step) + ' steps to MTR L6 turn' };
-      return { action: 'Walk straight to MTR Exit L6', seg: (total - step) + ' steps remaining' };
-    }
-    if (route.rerouted) {
-      if (step < 8) return { action: 'Go straight along Corridor A', seg: (8 - step) + ' steps to Central Spine' };
-      if (step < route.stairsStep) return { action: step >= 15 ? 'Approach Central Spine Stairs' : 'Turn right into Central Spine', seg: (route.stairsStep - step) + ' steps to stairs' };
-      if (step < 37) return { action: 'Detour via South bypass', seg: (37 - step) + ' steps to East Detour' };
-      return { action: 'Walk north via East Accessible Detour', seg: (total - step) + ' steps to Emergency Room' };
-    }
-    if (step < 10) return { action: 'Go straight along Corridor A', seg: (10 - step) + ' steps to Central Spine corner' };
-    if (step < route.stairsStep) return { action: step >= 15 ? 'Approach Central Spine Stairs' : 'Turn right into Central Spine', seg: (route.stairsStep - step) + ' steps to stairs' };
-    if (step < 30) return { action: 'Continue into Corridor B North', seg: (30 - step) + ' steps to destination turn' };
-    return { action: 'Walk straight to ' + currentDestination, seg: (total - step) + ' steps remaining' };
+    const pts = route.waypoints;
+    const mall = currentVenue === 'harbour';
+    const i = pts.findIndex(p => p.s > step);
+    if (i < 1) return {action:'Arrived',seg:currentDestination, landmark:'Simulation complete.', angle:0};
+    const a = pts[i-1], b = pts[i];
+    const bearing = (u,v)=>Math.atan2(v.y-u.y, v.x-u.x);
+    const turn = j => {
+      if(j===0 || j>=pts.length-1) return '';
+      const d = Math.sin(bearing(pts[j],pts[j+1])-bearing(pts[j-1],pts[j]));
+      return d > .5 ? 'right' : d < -.5 ? 'left' : '';
+    };
+    const now = step===a.s ? turn(i-1) : '';
+    const after = turn(i);
+    const hazard = route.stairsStep;
+    const approaching = hazard!==null && step<hazard && hazard<=b.s;
+    const action = now ? 'Turn '+now : 'Go straight';
+    const seg = stepCount((approaching?hazard:b.s)-step) + (approaching?' to the '+getVenue().hazardNoun.toLowerCase(): after?' to a '+after+' turn':' to your destination');
+    let landmark = mall ? 'Follow the guiding strip on your left in Ocean Terminal.' : 'Follow the tactile strip on your left in Corridor A.';
+    if(pts.length===2) landmark += ' Step-free. Entrance on the left.';
+    if(i===2 && pts.length===3) landmark = mall?'Follow Canton Road Wing toward the atrium.':'Follow the tactile edge along South Wing to the pharmacy.';
+    if(i===2 && hazard!==null) landmark = mall?'Follow Gateway Spine.':'Follow Central Spine.';
+    if (step===hazard) landmark = getVenue().hazardNoun+' cleared in the simulation. '+landmark;
+    if (route.rerouted && i>=3) landmark = (mall?'Ocean Centre detour. ':'East detour. ')+(i===3?(mall?'Follow South Arcade.':'Follow the south bypass.'):'Continue toward '+currentDestination+'.');
+    if(!route.rerouted && i===3 && hazard!==null) landmark = mall?'Continue toward MTR Exit L6.':'Follow Corridor B toward Emergency Room.';
+    return {action,seg,landmark,angle:now==='right'?90:now==='left'?-90:0};
   }
 
   function getActiveCueText(step) {
-    const route = getActiveRoute();
-    const milestone = Math.floor(step / 5) * 5;
-    return route.cues[milestone] || route.cues[0];
+    const meta = getSegmentMeta(step);
+    if (step>=getActiveRoute().totalSteps) return 'Arrived at '+currentDestination+'.';
+    const start = step===0 ? 'Practice route to '+currentDestination+'. ' : '';
+    if (isStairsZone(step)) return 'Caution. '+getVenue().hazardNoun+' in '+stepCount(getActiveRoute().stairsStep-step)+'. Handrail on your right. '+meta.landmark;
+    return start+meta.action+'. '+meta.seg+'. '+meta.landmark;
+  }
+
+  function nextCueStep() {
+    const route=getActiveRoute();
+    const stops=[(Math.floor(stepsTaken/5)+1)*5,...route.waypoints.map(p=>p.s)];
+    if(route.stairsStep!=null) stops.push(route.stairsStep-10,route.stairsStep-5,route.stairsStep-1,route.stairsStep);
+    return Math.min(...stops.filter(n=>n>stepsTaken));
+  }
+
+  let advancingToCue=false;
+  function nextCue() {
+    const stop=nextCueStep();
+    advancingToCue=true;
+    try { while(stepsTaken<stop && navMode==='active' && !driftLocked) walkOneStep(); }
+    finally { advancingToCue=false; if(mapViewMode==='3d') request3DRender(false); }
+  }
+
+  function pausePractice() {
+    if (navMode!=='active') return;
+    setSubpanel('paused');
+    document.getElementById('pause-cue').textContent=getActiveCueText(stepsTaken);
+    focusStep('#pause-title');
+    speakText('Practice paused. Select Resume when ready.');
+    announcePolite('Practice paused. Select Resume when ready.');
   }
 
   function isStairsZone(step) {
@@ -890,6 +885,7 @@
   function syncDestinationLabels() {
     const v = getVenue();
     const mainRoute = getActiveRoute(v.defaultDest);
+    syncRouteCards();
     const shortNames = currentVenue === 'qeh' ? ['Emergency','Pharmacy','Restroom'] : ['MTR Exit L6','Atrium','Lift & WC'];
     document.getElementById('atlas-main-line').setAttribute('points',mainRoute.polyline);
     document.querySelectorAll('.pin').forEach((button,i)=>{
@@ -900,7 +896,7 @@
     document.querySelector('.pin-a').classList.toggle('detour', Boolean(mainRoute.rerouted));
     const homeMainMeta = document.getElementById('home-meta-er');
     if (homeMainMeta) {
-      homeMainMeta.textContent = mainRoute.rerouted ? v.cards[0].metaDetour : v.cards[0].metaNormal;
+      homeMainMeta.textContent = routeSummary(0);
     }
     const voiceMainSteps = document.getElementById('voice-steps-er');
     if (voiceMainSteps) {
@@ -919,21 +915,16 @@
     const pct = Math.round((stepsTaken / totalSteps) * 100);
     const inStairs = isStairsZone(stepsTaken);
     const stairsDist = route.stairsStep !== null ? Math.max(1, route.stairsStep - stepsTaken) : 0;
-    const cyclePos = stepsTaken === 0 ? 0 : ((stepsTaken - 1) % 5) + 1;
-    const isMilestone = stepsTaken > 0 && stepsTaken % 5 === 0;
     const cueText = getActiveCueText(stepsTaken);
 
     document.getElementById('s-action').textContent = meta.action;
     document.getElementById('s-dist').textContent = meta.seg.replace(/^1 steps/, '1 step');
     const arrow = document.querySelector('.dir-box svg');
-    arrow.style.transform = meta.action.startsWith('Turn right') ? 'rotate(90deg)' : '';
+    arrow.style.transform = 'rotate('+meta.angle+'deg)';
     document.getElementById('pg-nav').classList.toggle('near-hazard', inStairs);
-    document.getElementById('audio-cue').textContent = cueText;
-    document.getElementById('cadence-counter').textContent = isMilestone ? 'Cue now' : 'Every 5 steps';
-
-    const ticks = document.querySelectorAll('#cadence-bars .cad-tick');
-    ticks.forEach((t, i) => t.classList.toggle('done', i < cyclePos));
-
+    document.getElementById('audio-cue').textContent = meta.landmark;
+    document.getElementById('next-cue').textContent = 'Move forward · '+ stepCount(nextCueStep()-stepsTaken);
+    document.getElementById('nav-map-svg').setAttribute('aria-label','Simulated route to '+ currentDestination+'. '+cueText);
     const stairsEl = document.getElementById('stairs-alert');
     stairsEl.classList.toggle('on', inStairs);
     const stairsDesc = document.getElementById('stairs-desc');
@@ -955,14 +946,14 @@
     if (hotpatchLayer) hotpatchLayer.style.display = hotPatchActive ? 'block' : 'none';
 
     const arrivedSum = document.getElementById('arrived-steps-summary');
-    if (arrivedSum) arrivedSum.textContent = totalSteps + ' steps completed · 5-step cadence';
+    if (arrivedSum) arrivedSum.textContent = totalSteps + ' steps completed · Simulation complete';
 
     document.getElementById('prog-fill').style.width = pct + '%';
     const progBar = document.getElementById('prog-bar');
     progBar.setAttribute('aria-valuemax', String(totalSteps));
     progBar.setAttribute('aria-valuenow', String(stepsTaken));
-    document.getElementById('m-left').textContent = stepsTaken + ' steps taken';
-    document.getElementById('m-right').textContent = (totalSteps - stepsTaken) + ' steps left';
+    document.getElementById('m-left').textContent = stepCount(stepsTaken) + ' taken';
+    document.getElementById('m-right').textContent = stepCount(totalSteps - stepsTaken) + ' left';
 
     const walkBtn = document.getElementById('btn-walk-step');
     if (walkBtn) {
@@ -1044,7 +1035,7 @@
     }
     syncDestinationLabels();
     renderCurtainState();
-    if (mapViewMode === '3d') {
+    if (mapViewMode === '3d' && !advancingToCue) {
       request3DRender(false);
     }
   }
@@ -1136,8 +1127,8 @@
       const scale = 1 / (dist + 0.42);
       const yawOffset = state.yaw * (dist * 0.22);
       return {
-        x: w * 0.5 + (nx - camShiftX + yawOffset) * (w * 0.56) * scale,
-        y: h * 0.48 + ny * (h * 0.58) * scale
+        x: w * (0.5 + (state.lookYaw||0)*0.65) + (nx - camShiftX + yawOffset) * (w * 0.56) * scale,
+        y: h * (0.48 + (state.lookPitch||0)*0.76) + ny * (h * 0.58) * scale
       };
     };
 
@@ -1222,6 +1213,8 @@
       ctx.lineTo(rBR.x, rBR.y);
       ctx.stroke();
     }
+
+    decorateFallback(ctx,project,currentVenue);
 
     // 3. Left Tactile Paving Strip (Yellow/Black High Contrast along Left Wall)
     const tacNearL = project(-0.92, 1, nearDist);
@@ -1369,7 +1362,7 @@
     const shortDest = route.short3DLabel || currentDestination.toUpperCase();
     const remInt = Math.max(0, route.totalSteps - stepsTaken);
     const signText = remInt === 0 ? shortDest + ' · ARRIVED' : shortDest + ' · ' + remInt + ' STEPS';
-    drawCanvasPill(
+    if(!inLobby()) drawCanvasPill(
       ctx,
       Math.max(96, Math.min(w - 96, signCenter.x)),
       Math.max(20, Math.min(46, signCenter.y)),
@@ -1494,13 +1487,13 @@
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0xF4F2EC);
-      scene.fog = new THREE.Fog(0xF4F2EC, 16, 48);
+      scene.fog = new THREE.Fog(0xF4F2EC, 8, 35);
 
       const camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 80);
       camera.position.set(0, 1.55, 0);
 
       // Architectural lighting (bright warm paper-white model matching Home floor plan)
-      const hemi = new THREE.HemisphereLight(0xFFFDF8, 0xDDD8CC, 1.28);
+      const hemi = new THREE.HemisphereLight(0xFFFDF8, 0xD4E5EF, 2.08);
       scene.add(hemi);
       const keyLight = new THREE.DirectionalLight(0xFFFDF7, 0.78);
       keyLight.position.set(4, 9, 6);
@@ -1571,12 +1564,12 @@
       const qehGroup = new THREE.Group();
       const tacBase = new THREE.Mesh(
         new THREE.BoxGeometry(0.48, 0.02, len),
-        new THREE.MeshStandardMaterial({ color: 0xFEF3C7, roughness: 0.7 })
+        new THREE.MeshStandardMaterial({ color: 0xFFDA46, roughness: 0.7 })
       );
       tacBase.position.set(-1.46, 0.01, zCenter);
       qehGroup.add(tacBase);
 
-      const tacRibMat = new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.6 });
+      const tacRibMat = new THREE.MeshStandardMaterial({ color: 0xDB8D05, roughness: 0.6 });
       const tacRibGeo = new THREE.BoxGeometry(0.38, 0.028, 0.14);
       for (let z = 2; z >= -54; z -= 0.48) {
         const rib = new THREE.Mesh(tacRibGeo, tacRibMat);
@@ -1630,6 +1623,7 @@
       }
       mallGroup.visible = false;
       scene.add(mallGroup);
+      furnishCorridor(scene,qehGroup,mallGroup);
 
       // 3D 10-Step Stairs / Escalator Group
       const stairsGroup = new THREE.Group();
@@ -1781,7 +1775,15 @@
   }
 
   function draw3DCorridor(state) {
+    if (!corridorReady) { ensureCorridor(); return; }
     if (!initThreeEngine()) {
+      const label=document.getElementById('scene-label');
+      if(label.textContent!=='Simplified view') label.textContent='Simplified view';
+      const help = document.getElementById('model-help');
+      if(!help.dataset.fallback) {
+        help.dataset.fallback='true';
+        help.textContent='Simplified simulation. Drag to look around.';
+      }
       draw3DCorridorFallback(state);
       return;
     }
@@ -1796,7 +1798,7 @@
       threeEngine.camera.aspect = w / h;
       threeEngine.camera.updateProjectionMatrix();
     }
-    threeEngine.renderer.setSize(w, h, false);
+    if(threeEngine.renderer.domElement.width!==Math.floor(w*threeEngine.renderer.getPixelRatio()) || threeEngine.renderer.domElement.height!==Math.floor(h*threeEngine.renderer.getPixelRatio())) threeEngine.renderer.setSize(w, h, false);
 
     const route = getActiveRoute();
     const isDrift = navMode === 'drift' || estDriftMeters > 5.0;
@@ -1834,6 +1836,8 @@
     const camX = state.veer * 1.18;
     const walkBob = reduceMotion ? 0 : Math.abs(Math.sin(state.step * Math.PI)) * 0.045;
     threeEngine.camera.position.set(camX, 1.55 + walkBob, camZ);
+    const fov=inLobby()?Math.max(58,Math.min(79,74 - (w/h-1)*19)):58;
+    if(threeEngine.camera.fov!==fov){threeEngine.camera.fov=fov;threeEngine.camera.updateProjectionMatrix();}
     threeEngine.camera.rotation.order = 'YXZ';
     threeEngine.camera.rotation.y = -(state.yaw * 0.55) + (isDrift ? 0.24 : 0) + (state.lookYaw || 0);
     threeEngine.camera.rotation.x = (isDrift ? -0.09 : -0.03) + (state.lookPitch || 0);
@@ -1852,7 +1856,79 @@
     canvas.setAttribute('data-3d-look', (state.lookYaw || 0).toFixed(2));
   }
 
+  // Load the 3D library only when the corridor is actually visible.
+  const threeURL = new URL('three.min.js',document.currentScript.src).href;
+  let corridorReady = false, mapRequest = null, mapWait = null;
+  function stopMapWait() {
+    mapWait?.();
+    mapWait = null;
+  }
+  function ensureCorridor() {
+    if(inLobby() && !document.querySelector('.walk-option').open) return;
+    const host = document.getElementById('nav-3d-wrap');
+    if ((!inLobby() && mapViewMode!=='3d') || !host.getClientRects().length) return;
+    const ready = failed => {
+      if (corridorReady) return;
+      corridorReady = true;
+      window.__threeLoadFailed = failed;
+      stopMapWait();
+      if (inLobby() || mapViewMode === '3d') request3DRender(true);
+    };
+    if (!mapWait) mapWait = Interactions.loading(host,'Loading corridor','map',()=>ready(true));
+    if (mapRequest) return;
+    const script = document.createElement('script');
+    mapRequest = script;
+    script.src = threeURL;
+    script.onload = ()=>ready(false);
+    script.onerror = ()=>ready(true);
+    document.head.append(script);
+  }
+
+  function inLobby(){
+    return document.getElementById('nav-3d-wrap').parentElement.id==='walk-stage';
+  }
+
+  function mountCorridor(page){
+    const host=document.getElementById('nav-3d-wrap');
+    if(page==='home'){
+      document.getElementById('walk-stage').append(host);
+      host.querySelector('canvas').setAttribute('aria-label',getVenue().fullName+' practice corridor. Use the arrows to look left or right.');
+      host.removeAttribute('role');
+      host.removeAttribute('aria-labelledby');
+      host.removeAttribute('aria-describedby');
+      host.hidden=false;
+      host.classList.add('on');
+      host.querySelector('canvas').classList.add('on');
+      request3DRender(true);
+    } else if(inLobby()) {
+      stopMapWait();
+      document.querySelector('#map-details .map-frame').append(host);
+      host.querySelector('canvas').setAttribute('aria-label','Simulated corridor to '+currentDestination);
+      host.setAttribute('role','tabpanel');
+      host.setAttribute('aria-labelledby','btn-view-3d');
+      host.setAttribute('aria-describedby','model-help');
+      host.hidden=mapViewMode!=='3d';
+    }
+  }
+
+  function previewAngle(yaw){
+    if(!inLobby() || !corridorReady) return;
+    corridor3D.lookYaw=corridor3D.lookYaw===yaw?0:yaw;
+    corridor3D.lookPitch=0;
+    draw3DCorridor(corridor3D);
+    announcePolite(corridor3D.lookYaw===0?'Facing forward.':yaw>0?'Looking left.':'Looking right.');
+  }
+
   function request3DRender(immediate) {
+    if(inLobby()){
+      if(!document.getElementById('walk-stage').getClientRects().length) return;
+      if(!corridorReady) return ensureCorridor();
+      Object.assign(corridor3D,{step:0,veer:0,yaw:0,lookYaw:0,lookPitch:0,dragging:false});
+      draw3DCorridor(corridor3D);
+      return;
+    }
+    if(navMode!=='active' || document.getElementById('map-details').hidden || !document.getElementById('pg-nav').classList.contains('on')) return;
+    if (!corridorReady && mapViewMode === '3d') { ensureCorridor(); return; }
     if (mapViewMode !== '3d') return;
     const targets = compute3DTargets();
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1949,7 +2025,7 @@
     let basePitch = 0;
 
     wrap.addEventListener('pointerdown', (e) => {
-      if (mapViewMode !== '3d') return;
+      if ((!inLobby() && mapViewMode !== '3d') || !corridorReady) return;
       if (e.button !== undefined && e.button !== 0) return;
       corridor3D.dragging = true;
       startX = e.clientX;
@@ -1964,7 +2040,7 @@
     });
 
     wrap.addEventListener('pointermove', (e) => {
-      if (!corridor3D.dragging || mapViewMode !== '3d') return;
+      if (!corridor3D.dragging || (!inLobby() && mapViewMode !== '3d')) return;
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
       corridor3D.lookYaw = Math.max(-0.55, Math.min(0.55, baseYaw - dx * 0.0042));
@@ -1976,49 +2052,55 @@
       if (!corridor3D.dragging) return;
       corridor3D.dragging = false;
       try { wrap.releasePointerCapture(e.pointerId); } catch {}
-      request3DRender(false);
+      if(!inLobby()) request3DRender(false);
     };
 
     wrap.addEventListener('pointerup', releaseLook);
     wrap.addEventListener('pointercancel', releaseLook);
   }
 
-  function setMapViewMode(mode, silent = false) {
-    mapViewMode = mode === '3d' ? '3d' : '2d';
-    const is3d = mapViewMode === '3d';
-    const btn2d = document.getElementById('btn-view-2d');
-    const btn3d = document.getElementById('btn-view-3d');
-    const svg = document.getElementById('nav-map-svg');
-    const wrap = document.getElementById('nav-3d-wrap');
-    const canvas = document.getElementById('nav-3d-canvas');
-    const modeTag = document.getElementById('map-mode-tag');
+  function lookAround(yaw) {
+    if(mapViewMode!=='3d' || !corridorReady) return;
+    request3DRender(true);
+    corridor3D.lookYaw=yaw;
+    corridor3D.lookPitch=0;
+    draw3DCorridor(corridor3D);
+    announcePolite(yaw===0?'Facing forward.':yaw>0?'Looking left.':'Looking right.');
+  }
 
-    if (btn2d) {
-      btn2d.classList.toggle('on', !is3d);
-      btn2d.setAttribute('aria-pressed', String(!is3d));
+  function setMapViewMode(mode, silent=false) {
+    if(!['guide','2d','3d'].includes(mode)) return;
+    if (corridor3D.rafId!==null) cancelAnimationFrame(corridor3D.rafId);
+    corridor3D.rafId=null;
+    corridor3D.dragging=false;
+    mapViewMode=mode;
+    const three=mode==='3d';
+    const guide=mode==='guide';
+    const get=id=>document.getElementById(id);
+    get('pg-nav').dataset.view=mode;
+    Interactions.selectTab(get('btn-view-'+mode));
+    get('map-details').hidden=guide;
+    get('directions-note').hidden=!guide;
+    get('panel-2d').hidden=mode!=='2d';
+    get('nav-3d-wrap').hidden=!three;
+    get('nav-3d-wrap').classList.toggle('on',three);
+    get('nav-3d-canvas').classList.toggle('on',three);
+    get('camera-tools').hidden=!three;
+    get('look-options').hidden=!three;
+    get('plan-help').hidden=mode!=='2d';
+    if(three) request3DRender(true);
+    else {
+      stopMapWait();
+      get('nav-3d-canvas').setAttribute('data-3d-active','false');
     }
-    if (btn3d) {
-      btn3d.classList.toggle('on', is3d);
-      btn3d.setAttribute('aria-pressed', String(is3d));
+    if(!silent && innerWidth<941 && navMode==='active') {
+      document.querySelector('.route-heading').scrollIntoView({block:'start'});
     }
-    if (svg) svg.classList.toggle('hidden', is3d);
-    if (wrap) wrap.classList.toggle('on', is3d);
-    if (canvas) {
-      canvas.classList.toggle('on', is3d);
-      if (!is3d) canvas.setAttribute('data-3d-active', 'false');
-    }
-    if (modeTag) modeTag.textContent = is3d ? '3D WebGL' : '2D PLAN';
+    if(!silent) announcePolite(three?'Corridor view. Drag to look around or use the camera buttons in More controls.':guide?'Guidance only.':'Two-dimensional route map.');
+  }
 
-    if (is3d) {
-      request3DRender(true);
-      if (!silent) announcePolite('Switched to first-person Three.js 3D corridor view.');
-    } else {
-      if (corridor3D.rafId !== null) {
-        cancelAnimationFrame(corridor3D.rafId);
-        corridor3D.rafId = null;
-      }
-      if (!silent) announcePolite('Switched to 2D corridor plan view.');
-    }
+  function tryCorridor(fromLink=false) {
+    startNavigation(getVenue().defaultDest,0,'3d',fromLink);
   }
 
   function announceCurrentNavStep() {
@@ -2038,11 +2120,11 @@
     }
   }
 
-  function startNavigation(dest, initialSteps) {
+  function startNavigation(dest, initialSteps, view='guide', fromLink=false) {
     window.scrollTo(0,0);
     const v = getVenue();
+    document.querySelector('.extra-actions').open=false;
     const resolvedDest = ROUTE_DEFS[dest] ? dest : v.defaultDest;
-    const alreadyInNav = document.getElementById('pg-nav').classList.contains('on') && hasActiveNavSession && currentDestination === resolvedDest;
     currentDestination = resolvedDest;
     hasActiveNavSession = true;
     pendingRerouteCue = null;
@@ -2056,13 +2138,15 @@
     setSubpanel('active');
     showPage('nav');
     announceAlert('');
-    focusStep('#s-action');
-    if (currentVenue === 'harbour' && !alreadyInNav) {
-      setMapViewMode('3d', true);
-    }
+    setMapViewMode(view,true);
+    if(view==='3d') {
+      const target=document.querySelector('.route-heading');
+      if(!fromLink) focusStep('#s-action');
+      if(innerWidth<941) target.scrollIntoView({block:'start'});
+    } else focusStep('#s-action');
     renderNavState();
     setDemoBarActive(isStairsZone(stepsTaken) ? 'stairs' : 'nav');
-    announceCurrentNavStep();
+    if(!fromLink) announceCurrentNavStep();
   }
 
   function walkOneStep() {
@@ -2075,7 +2159,7 @@
     estDriftMeters = Number((estDriftMeters + 0.08).toFixed(2));
     lateralVeerPx = Math.max(0, lateralVeerPx - 2);
 
-    if (estDriftMeters > 5.0) {
+    if (estDriftMeters > 5.0 && stepsTaken < route.totalSteps) {
       triggerDriftPause(true);
       return;
     }
@@ -2101,8 +2185,12 @@
       playEarcon('stairs');
       speakText(msg);
       announceAlert(msg);
-    } else if (stepsTaken % 5 === 0) {
+    } else if (stepsTaken % 5 === 0 || route.waypoints.some(p=>p.s===stepsTaken) || (inStairs && route.stairsStep-stepsTaken===1)) {
       announceCurrentNavStep();
+    } else if(!advancingToCue) {
+      const message=getActiveCueText(stepsTaken);
+      speakText(message);
+      if(inStairs) announceAlert(message);else announcePolite(message);
     }
   }
 
@@ -2116,18 +2204,23 @@
       triggerDriftPause(true);
     } else {
       playEarcon('step');
+      speakText('Drifting right in the simulation.');
       announcePolite('Drifting right. Estimated drift plus or minus ' + estDriftMeters.toFixed(1) + ' meters.');
     }
   }
 
   function repeatCurrentCue() {
+    if(navMode==='reanchor'||navMode==='arrived'){
+      const message=navMode==='arrived'?'Arrived at '+currentDestination+'.':getVenue().reanchorTts;
+      speakText(message);announcePolite(message);return;
+    }
     if (navMode === 'drift') {
       repeatDriftCue();
       return;
     }
     const inStairs = isStairsZone(stepsTaken);
     const fallback = getActiveCueText(stepsTaken);
-    const msg = lastSpokenText || fallback;
+    const msg = (navMode==='paused'?'Paused. ':'') + fallback;
     playEarcon(inStairs ? 'stairs' : 'step');
     speakText(msg);
     announcePolite(msg);
@@ -2182,9 +2275,10 @@
   }
 
   function selectArrivalFb(btn) {
-    document.querySelectorAll('.fb-btn').forEach((b) => b.classList.remove('selected'));
+    document.querySelectorAll('.fb-btn').forEach((b) => {b.classList.remove('selected');b.setAttribute('aria-pressed','false')});
     btn.classList.add('selected');
-    announcePolite(btn.textContent + ' recorded.');
+    document.querySelectorAll('.fb-btn').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+    announcePolite(btn.textContent + ' selected in this simulation.');
   }
 
   function resetNavigation(goHome) {
@@ -2196,9 +2290,9 @@
     driftLocked = false;
     stairsWarned = false;
     pendingRerouteCue = null;
-    if (goHome) hasActiveNavSession = false;
+    if (goHome) {hasActiveNavSession = false;currentDestination=getVenue().defaultDest;}
     setSubpanel('active');
-    document.querySelectorAll('.fb-btn').forEach((b) => b.classList.remove('selected'));
+    document.querySelectorAll('.fb-btn').forEach((b) => {b.classList.remove('selected');b.setAttribute('aria-pressed','false')});
     renderNavState();
     if (goHome) showPage('home');
   }
@@ -2275,8 +2369,11 @@
       b.setAttribute('aria-pressed', String(active));
     });
 
+    const currentTab = document.querySelector('.venue-seg-row .on');
+    Interactions.selectTab(currentTab);
+    document.getElementById('venue-panel').setAttribute('aria-labelledby',currentTab.id);
     const homeSub = document.getElementById('home-venue-sub');
-    if (homeSub) homeSub.textContent = v.homeSubtitle;
+    if (homeSub) homeSub.textContent = v.fullName + (currentVenue==='qeh'?' · G/F':' · L2');
     document.querySelector('.atlas').classList.toggle('mall',currentVenue==='harbour');
 
     const tierEl = document.getElementById('home-venue-tier');
@@ -2376,7 +2473,7 @@
     if (tray) tray.classList.toggle('open', Boolean(open));
     if (btn) {
       btn.setAttribute('aria-expanded', String(Boolean(open)));
-      btn.textContent = open ? 'Close ▴' : 'Controls ▾';
+      btn.textContent = open ? 'Close tools ▴' : 'Demo tools ▾';
     }
   }
 
@@ -2423,7 +2520,8 @@
       showPage('home');
     }
 
-    setMapViewMode(v.defaultViewMode, true);
+    document.getElementById('walk-to').textContent=v.defaultDest;
+    document.getElementById('demo-destination').textContent='Start a simulated 3D walk to '+v.defaultDest+'.';
     syncVenueUI();
     renderNavState();
     playEarcon('step');
@@ -2512,7 +2610,10 @@
         showPage('nav');
         renderNavState();
       }
-      setMapViewMode('3d');
+      if(navMode==='active') {
+        setMapViewMode('3d');
+        focusStep('#btn-view-3d');
+      } else announcePolite('Resume the route to view the corridor.');
     } else if (target === 'admin') {
       clearVoiceSession();
       stopSpeech();
@@ -2534,27 +2635,20 @@
   }
 
   function openProjectBrief() {
+    const info = document.getElementById('project-info');
+    if (!info.hidden) return closeProjectBrief();
     setMobileDrawer(false);
-    const modal = document.getElementById('project-brief-modal');
-    if (!modal) return;
-    modal.hidden = false;
-    document.querySelectorAll('.demo-bar, .stage, .restore-tools').forEach(el => el.inert = true);
-    document.body.style.overflow = 'hidden';
-    const closeBtn = document.getElementById('btn-close-brief');
-    if (closeBtn) closeBtn.focus();
-    announcePolite('Project brief dialog opened.');
+    info.hidden = false;
+    document.getElementById('btn-project-brief').setAttribute('aria-expanded','true');
+    document.getElementById('btn-close-brief').focus({preventScroll:true});
+    info.scrollIntoView({block:'start'});
   }
 
   function closeProjectBrief() {
-    const modal = document.getElementById('project-brief-modal');
-    if (!modal || modal.hidden) return;
-    modal.hidden = true;
-    document.querySelectorAll('.demo-bar, .stage, .restore-tools').forEach(el => el.inert = false);
-    document.body.style.overflow = '';
+    document.getElementById('project-info').hidden = true;
     const opener = document.getElementById('btn-project-brief');
-    if (opener?.getClientRects().length) opener.focus();
-    else document.getElementById('btn-mobile-drawer').focus();
-    announcePolite('Project brief dialog closed.');
+    opener.setAttribute('aria-expanded','false');
+    (opener.getClientRects().length ? opener : document.getElementById('btn-mobile-drawer')).focus();
   }
 
   function clearCurtainTimers() {
@@ -2571,6 +2665,9 @@
   }
 
   function renderCurtainState() {
+    const confirm=document.getElementById('gesture-confirm');
+    confirm.hidden=navMode==='active';
+    confirm.textContent=navMode==='drift'?getVenue().confirmBtnLabel:navMode==='arrived'?'Back to home':'Resume';
     const dot = document.getElementById('curtain-dot');
     const meta = document.getElementById('curtain-meta');
     const phase = document.getElementById('curtain-phase');
@@ -2610,7 +2707,7 @@
       dot.classList.add('danger');
       phase.classList.add('danger');
       meta.textContent = 'STEP ' + stepsTaken + '/' + totalSteps + ' · DRIFT >5m';
-      phase.textContent = 'IG-03 · PAUSE & CONFIRM';
+      phase.textContent = 'Location uncertain';
       caption.textContent = '"' + v.driftPrompt + '"';
     } else if (navMode === 'reanchor') {
       dot.classList.add('ok');
@@ -2627,8 +2724,8 @@
     } else if (isStairsZone(stepsTaken)) {
       dot.classList.add('warn');
       meta.textContent = 'STEP ' + stepsTaken + '/' + totalSteps + ' · ±' + estDriftMeters.toFixed(1) + 'm';
-      phase.textContent = '10-STEP ' + v.hazardNoun.toUpperCase() + ' ALERT';
-      caption.textContent = 'Caution: ' + v.hazardNoun + ' ahead in ' + Math.max(1, route.stairsStep - stepsTaken) + ' steps. Hold right handrail.';
+      phase.textContent = v.hazardNoun+' ahead';
+      caption.textContent = 'Caution: ' + v.hazardNoun + ' ahead in ' + Math.max(1, route.stairsStep - stepsTaken) + (route.stairsStep-stepsTaken===1?' step.':' steps.')+' Handrail on your right.';
     } else {
       if (estDriftMeters > 2.5 || route.rerouted) dot.classList.add('warn');
       meta.textContent = 'STEP ' + stepsTaken + '/' + totalSteps + ' · ±' + estDriftMeters.toFixed(1) + 'm';
@@ -2660,6 +2757,7 @@
     const curtain = document.getElementById('screen-curtain');
     if (curtain) curtain.classList.toggle('on', isEyesFree);
     document.querySelectorAll('.pg').forEach(page => { page.inert = isEyesFree; });
+    for(const el of document.querySelectorAll('.topbar,.demo-footer,.prefs')) el.inert=isEyesFree;
     renderCurtainState();
   }
 
@@ -2671,7 +2769,7 @@
     }
     syncVisionModeUI();
     if (visionMode === 'eyes-free') document.getElementById('curtain-touch-zone').focus();
-    else focusStep('.pg.on [data-mode-toggle]');
+    else focusStep('#curtain-open');
     if (!silent) {
       if (visionMode === 'eyes-free') {
         const msg = 'Eyes-free screen curtain enabled. Tap once to walk, double tap to repeat cue, long press to confirm tactile strip.';
@@ -2680,7 +2778,7 @@
         speakText(msg);
         announcePolite(msg);
       } else {
-        const msg = 'Low-vision high-contrast mode restored.';
+        const msg = 'Gesture mode off. Navigation controls restored.';
         playEarcon('step');
         speakText(msg);
         announcePolite(msg);
@@ -2768,7 +2866,7 @@
       return;
     }
     playEarcon('reanchor');
-    const msg = 'Left tactile strip confirmed. Continuing guidance.';
+    const msg = 'Guidance is active. Tap to advance.';
     speakText(msg);
     setCurtainFeedback('Hold · Tactile strip verified');
   }
@@ -2787,6 +2885,7 @@
   function initCurtainGestures() {
     const zone = document.getElementById('curtain-touch-zone');
     const ringWrap = document.getElementById('curtain-ring-wrap');
+    zone.addEventListener('click',event=>{if(event.detail===0) handleCurtainSingleTap()});
     if (!zone) return;
 
     let pointerActive = false;
@@ -2873,17 +2972,11 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    const briefModal = document.getElementById('project-brief-modal');
-    if (briefModal && !briefModal.hidden) {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        closeProjectBrief();
-      }
-      return;
-    }
-
+    const info = document.getElementById('project-info');
+    if (!info.hidden && e.key === 'Escape') { closeProjectBrief(); return; }
+    if (info.contains(e.target) || e.target.closest('[role="tablist"]')) return;
     const tag = e.target && e.target.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (tag === 'SUMMARY' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape' && visionMode === 'eyes-free') { setVisionMode('low-vision'); return; }
     if (e.key === 'Escape' && document.getElementById('demo-bar-tray').classList.contains('open')) {
@@ -2891,7 +2984,7 @@
       document.getElementById('btn-mobile-drawer').focus();
       return;
     }
-    if (e.key === 'h' || e.key === 'H') {
+    if (e.key === 'H' && e.shiftKey && visionMode!=='eyes-free') {
       toggleCleanCapture();
       return;
     }
@@ -2910,7 +3003,7 @@
         handleCurtainDoubleTap();
       } else if (e.key === 'Enter' && tag !== 'BUTTON') {
         e.preventDefault();
-        handleCurtainLongPress();
+        handleCurtainSingleTap();
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         handleCurtainSwipeRight();
@@ -2921,6 +3014,7 @@
     const inNavPage = inPatient && document.getElementById('pg-nav').classList.contains('on');
     if (!inNavPage) return;
 
+    if(preferences.reader || !e.target.closest('#pg-nav') || e.target.closest('summary, select, #map-details')) return;
     if (navMode === 'active') {
       if (e.key === 'ArrowUp') {
         e.preventDefault();
@@ -2928,9 +3022,7 @@
       } else if (e.key === ' ' && tag !== 'BUTTON') {
         e.preventDefault();
         walkOneStep();
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        veerRightDrift();
+      
       } else if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
         repeatCurrentCue();
@@ -2947,9 +3039,9 @@
   syncVisionModeUI();
   initCurtainGestures();
   init3DLookAround();
-  setMapViewMode('2d', true);
+  setMapViewMode('guide',true);
   syncVenueUI();
   renderNavState();
   window.addEventListener('resize', () => {
-    if (mapViewMode === '3d') request3DRender(true);
+    if (inLobby() || mapViewMode === '3d') request3DRender(true);
   });

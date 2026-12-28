@@ -5,78 +5,120 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <meta name="description" content="Explore a simulated indoor route in a hospital or shopping mall. Try voice guidance, low-vision controls, stair alerts and position recovery. Demonstration only.">
-<title>InnerGuide — Accessible Indoor Wayfinding Prototype</title>
+<title>InnerGuide V7 · Indoor route practice</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./guide.css">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="./wayfinding.css?v=7">
+<link rel="stylesheet" href="./interactions.css">
+<link rel="stylesheet" href="./access.css?v=7">
+<link rel="stylesheet" href="./lobby.css?v=7">
 </head>
-<body>
+<body class="guide4">
 
 <div id="sr-polite" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
-<div id="sr-alert" class="visually-hidden" role="alert" aria-live="assertive" aria-atomic="true"></div>
+<div id="sr-alert" class="visually-hidden" role="alert" aria-atomic="true"></div>
 
-<!-- Top View Switcher (Hidden cleanly in Clean Capture mode / 'H' key) -->
-<nav class="demo-bar" aria-label="Prototype View Switcher">
-  <div class="mobile-drawer-bar">
-    <span class="mob-brand" id="mob-venue-brand">QEH · Primary</span>
-    <div class="mob-quick-actions">
-      <button type="button" class="mob-bar-btn" id="btn-mob-venue" onclick="switchVenue(currentVenue === 'qeh' ? 'harbour' : 'qeh')">Mall</button>
-      <button type="button" class="mob-bar-btn" id="btn-mob-admin" onclick="toggleMobileAdmin()">Admin</button>
-      <button type="button" class="mob-bar-btn primary" id="btn-mobile-drawer" aria-expanded="false" aria-controls="demo-bar-tray" onclick="toggleMobileDrawer()">Controls ▾</button>
-    </div>
+
+<a class="skip" href="#destination-choices">Skip to voice and destinations</a>
+<header class="topbar"><div class="wrap top">
+<div class="wordmark"><svg aria-hidden="true" width="43" height="43" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="var(--sun)"/><g stroke="#0a1524" stroke-width="4" stroke-linecap="round" fill="none"><path d="M11 34V21a6 6 0 0 1 12 0v5a6 6 0 0 0 12 0v-9"/><circle cx="35" cy="13" r="4"/></g></svg>InnerGuide<span class="release">V7</span></div>
+<div class="tools">
+<button id="speech-toggle" aria-pressed="true" data-tip="Toggle spoken guidance and sound cues" onclick="toggleAudio()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg><span>Audio on</span></button>
+<button id="access-toggle" aria-expanded="false" aria-controls="preferences"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Accessibility</button>
+</div></div></header>
+<section class="wrap prefs" id="preferences" hidden aria-label="Accessibility settings">
+  <h2>Accessibility</h2>
+  <div class="choices">
+  <button id="large" aria-pressed="false">Larger text</button>
+  <button id="contrast" aria-pressed="false">Extra contrast</button>
+  <button id="reader" aria-pressed="false" aria-describedby="reader-info">Screen reader mode</button>
+  <button id="vibration" aria-pressed="false">Vibration</button>
+  <label>Speech speed <select id="rate"><option value="0.72">Slow</option><option value="0.95" selected>Normal</option><option value="1.2">Fast</option></select></label>
   </div>
-  <div class="demo-bar-tray" id="demo-bar-tray">
-    <div class="intro"><div><svg class="route-mark" aria-hidden="true" viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M9 31V18q0-6 6-6h9" stroke-linecap="round"/><circle cx="30" cy="12" r="6"/><circle cx="9" cy="31" r="5" fill="currentColor" stroke="none"/></svg> InnerGuide</div><h2>Explore indoor <br>wayfinding</h2><p>Choose a venue and try a simulated route. Follow the spoken cues or use the map.</p></div>
-    <h3 class="rail-label">Venue</h3>
-    <div class="demo-group" role="group" aria-label="Venue Switcher">
-      <button type="button" class="demo-btn venue-btn on" id="btn-venue-qeh-top" data-venue="qeh" aria-pressed="true" onclick="switchVenue('qeh')">QEH Hospital</button>
-      <button type="button" class="demo-btn venue-btn" id="btn-venue-hc-top" data-venue="harbour" aria-pressed="false" onclick="switchVenue('harbour')">Harbour City Mall</button>
-    </div>
-    <h3 class="rail-label">Scenarios</h3>
-    <div class="demo-group">
-      <button type="button" class="demo-btn on" data-jump="home" onclick="jumpTo('home', this)">Home</button>
-      <button type="button" class="demo-btn" data-jump="voice" onclick="jumpTo('voice', this)">Voice</button>
-      <button type="button" class="demo-btn" data-jump="nav" onclick="jumpTo('nav', this)">Start route</button>
-      <button type="button" class="demo-btn" data-jump="stairs" onclick="jumpTo('stairs', this)">Hazard alert</button>
-      <button type="button" class="demo-btn" data-jump="drift" onclick="jumpTo('drift', this)">Drift alert</button>
-      <button type="button" class="demo-btn" data-jump="reanchored" onclick="jumpTo('reanchored', this)">Re-anchored</button>
-      <button type="button" class="demo-btn" data-jump="view3d" onclick="jumpTo('view3d', this)">3D View</button>
-    </div>
-    <h3 class="rail-label">Settings & tools</h3>
-    <div class="demo-group">
-      <button type="button" class="demo-btn" data-jump="admin" onclick="jumpTo('admin', this)">Admin map</button>
-      <button type="button" class="demo-btn brief-btn" id="btn-project-brief" onclick="openProjectBrief()">Project Brief</button>
-      <button type="button" class="demo-btn capture-btn" id="btn-clean-capture" aria-pressed="false" onclick="toggleCleanCapture()">
-        Hide controls <span class="kbd-chip">H</span>
-      </button>
-    </div>
-  </div>
-</nav>
+  <p id="reader-info">Screen reader mode silences the app voice and tones. Your screen reader can still announce directions and alerts.</p>
+  <button id="close-prefs">Done</button>
+</section>
+<div class="wrap trial"><span class="trial-mark">Practice only</span><span>No live positioning</span></div>
+<div class="wrap warning" id="speech-note" hidden role="status"></div>
+<main id="start" tabindex="-1">
+<section class="panel on wrap" id="view-patient" aria-label="Indoor navigation practice">
+<div class="pg on" id="pg-home">
+<div class="home-hdr">
+  <h1>Where to?</h1>
+  <div class="venue-seg-row" role="tablist" aria-label="Choose venue">
+                <button type="button" class="venue-seg-btn on" id="btn-venue-qeh-home" role="tab" aria-controls="venue-panel" data-venue="qeh" aria-pressed="true" onclick="switchVenue('qeh')">Hospital</button>
+                <button type="button" class="venue-seg-btn" id="btn-venue-hc-home" role="tab" aria-controls="venue-panel" data-venue="harbour" aria-pressed="false" onclick="switchVenue('harbour')">Mall</button>
+              </div>
+</div>
+<div class="homegrid">
+<div class="chooser" id="destination-choices" tabindex="-1" role="group" aria-label="Voice and destination choices">
+ <button type="button" id="reader-direct" aria-pressed="false">Screen reader mode <span>Off</span></button>
+<div class="voice-actions"><span class="visually-hidden" id="voice-intro">Uses the microphone. You can also choose from the list below.</span>
+<button id="btn-start-voice" aria-describedby="voice-intro" onclick="openVoice()"><span class="wavefield"><span class="mic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></svg></span></span><span>Speak destination</span></button>
+<button class="listen" id="hear-options"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>Read list aloud</button></div>
+ <div id="venue-panel" role="tabpanel" aria-labelledby="btn-venue-qeh-home">
+              <h2 class="visually-hidden" id="home-dest-heading">Hospital Destinations</h2>
+              <div class="routes">
+                <button type="button" class="dest-item-btn" data-dest-card="Emergency Room" onclick="startNavigation(this.dataset.destCard, 0)">
+                  <span class="dest-item-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>
+                  </span>
+                  <span class="destcopy">
+                    <span class="name" id="home-name-0">Emergency Room</span>
+                    <span class="description" id="home-meta-er">G/F · 40 steps · Corridor A → B (Stairs alert)</span>
+                  </span>
+                  <svg class="rec-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
 
-<button class="restore-tools" onclick="toggleCleanCapture()">Show controls</button><main class="stage">
-  <!-- ══ PATIENT MOBILE VIEW (375PX INNER FRAME) ══ -->
-  <section class="panel on" id="view-patient" aria-label="Patient Mobile Guidance">
-    <div class="phone-shell">
-      <div class="screen">
+                <button type="button" class="dest-item-btn" data-dest-card="Outpatient Pharmacy" onclick="startNavigation(this.dataset.destCard, 0)">
+                  <span class="dest-item-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.5 20.5L3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7z"/><path d="M8.5 8.5l7 7"/></svg>
+                  </span>
+                  <span class="destcopy">
+                    <span class="name" id="home-name-1">Outpatient Pharmacy</span>
+                    <span class="description" id="home-meta-1">G/F · 30 steps · Corridor A → South Wing</span>
+                  </span>
+                  <svg class="rec-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
 
-        <!-- P0: HOME -->
-        <div class="pg on" id="pg-home">
-          <div class="sbar navy">
-            <span class="sim-context">Simulation</span>
-            <div class="sbar-actions">
-              <button type="button" class="sbar-mode-btn" data-mode-toggle aria-pressed="false" onclick="toggleVisionMode()">Mode: Low-Vision</button>
-              <button type="button" class="sbar-audio-btn" data-audio-toggle aria-pressed="true" onclick="toggleAudio()">
-                <span class="sbar-audio-dot" aria-hidden="true"></span>
-                <span>Audio: ON</span>
-              </button>
+                <button type="button" class="dest-item-btn" data-dest-card="Accessible Restroom" onclick="startNavigation(this.dataset.destCard, 0)">
+                  <span class="dest-item-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 9v6l3 4M9 13h6"/></svg>
+                  </span>
+                  <span class="destcopy">
+                    <span class="name" id="home-name-2">Accessible Restroom</span>
+                    <span class="description" id="home-meta-2">G/F · 20 steps · Corridor A Left · Step-free</span>
+                  </span>
+                  <svg class="rec-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+              </div>
             </div>
-          </div>
-          <header class="home-hdr">
-            <h1><svg class="route-mark" aria-hidden="true" viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M9 31V18q0-6 6-6h9" stroke-linecap="round"/><circle cx="30" cy="12" r="6"/><circle cx="9" cy="31" r="5" fill="currentColor" stroke="none"/></svg>InnerGuide</h1>
-            <p id="home-venue-sub">Queen Elizabeth Hospital · G/F Main Concourse</p>
-          </header>
-<div class="atlas" aria-label="Simulated floor plan" role="group">
+            
+
+</div>
+<details class="walk-option">
+ <summary>Explore the 3D route <span id="walk-to"></span></summary>
+<section class="preview-scene" aria-label="Practice walk">
+  <div id="walk-stage"></div>
+  <div class="preview-corner"><span id="scene-label">3D preview</span><span class="drag-hint">Drag to look around</span></div>
+  <div class="angle-controls" role="group" aria-label="Look around">
+    <button type="button" aria-label="Look left in the preview" onclick="previewAngle(0.4)">‹</button>
+    <button type="button" aria-label="Look right in the preview" onclick="previewAngle(-0.4)">›</button>
+  </div>
+  <div class="scene-footer">
+    <p class="location"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span id="home-venue-sub"></span></p>
+
+    <button type="button" id="try-3d" onclick="tryCorridor()" aria-describedby="demo-destination">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9Z"/></svg>
+    Start 3D walk</button>
+    <span id="demo-destination" class="visually-hidden">Start a simulated walk to the Emergency Room.</span>
+  </div>
+</section>
+</details>
+</div>
+<div class="aux">
+<details class="mapfold"><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15M15 6v15"/></svg>Floor map</summary><div class="atlas" aria-label="Simulated floor plan" role="group">
   <p class="atlas-note">Choose a pin or a destination to start</p>
   <div class="plan-art">
     <svg viewBox="0 0 360 202" aria-hidden="true" class="building">
@@ -84,8 +126,8 @@
         <pattern id="tiles" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12V0H12" stroke="#d2ded7" stroke-width=".6" fill="none"/></pattern>
         <g id="canopy"><circle r="10" cx="1" cy="3" fill="#91bfa8"/><circle r="10" fill="#b6d7ae"/><path d="M-6 -3Q-4 -8 2 -7" fill="none" stroke="#d6ebc7" stroke-width="2.5" stroke-linecap="round"/></g>
         <g id="rooms" fill="#f2efdf" stroke="#c0baaa" stroke-width="1.2" stroke-linejoin="round">
-          <path d="M12 24H33V148H13Z M76 12H151V65H76Z M151 12H209V65H151Z M76 109H178V131H76Z M221 112H263V134H221Z M276 52H302V131H276Z M331 26H356V168H331Z M92 174H167V200H92Z M204 174H303V196H204Z"/>
-          <path d="M76 34H151M114 34V65M175 12V40H209M76 120H114M286 86H302M331 120H356M254 174V196" stroke="#cfc9ba"/>
+          <path d="M12 24H33V148H13Z M76 12H151V75H76Z M151 12H209V75H151Z M76 109H178V131H76Z M221 112H263V134H221Z M276 52H302V131H276Z M331 26H356V168H331Z M92 174H167V200H92Z M204 174H303V196H204Z"/>
+          <path d="M76 34H151M114 34V75M175 12V40H209M76 120H114M286 86H302M331 120H356M254 174V196" stroke="#cfc9ba"/>
         </g>
       </defs>
       <rect x="0" y="0" width="360" height="202" rx="12" fill="#fbfaf5"/>
@@ -95,7 +137,7 @@
       <g stroke="#91afa0" stroke-width=".6" fill="#d7e9e2"><rect x="88" y="18" width="48" height="11" rx="3"/><rect x="234" y="118" width="21" height="11" rx="2"/><rect x="279" y="57" width="18" height="24" rx="2"/></g>
       <g><use href="#canopy" x="13" y="10"/><use href="#canopy" x="31" y="6"/><use href="#canopy" x="23" y="183"/><use href="#canopy" x="63" y="191"/><use href="#canopy" x="340" y="9"/><use href="#canopy" x="323" y="3"/></g>
       <path d="M54 154V44 M54 151H184" fill="none" stroke="#52738b" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
-      <polyline id="alt-route" fill="none" stroke-width="4" stroke="#2364de" stroke-dasharray="6 7" stroke-linecap="round"/>
+      <polyline id="alt-route" pathLength="1" fill="none" stroke-width="4" stroke="#2364de" stroke-dasharray="6 7" stroke-linecap="round"/>
       <polyline id="atlas-main-line" fill="none" stroke-width="4" stroke="#2364de" stroke-dasharray="6 7" stroke-linecap="round" stroke-linejoin="round"/>
       <g transform="translate(54 154)"><circle r="22" fill="#1c5dd925"/><circle r="12" fill="#1551ce" stroke="white" stroke-width="3"/><path d="M0 -7L6 5 0 2 -6 5Z" fill="white"/></g>
     </svg>
@@ -105,108 +147,13 @@
     <button class="pin pin-c" type="button" onclick="mapStart(2)"><span>Restroom</span></button>
   </div>
 </div>
-          <div class="home-body">
-            <div class="venue-switcher-card">
-              <div class="venue-tier-row">
-                <span class="venue-tier-badge" id="home-venue-tier">PRIMARY · ACCESSIBILITY</span>
-              </div>
-              <div class="venue-seg-row" role="group" aria-label="Select Demo Venue">
-                <button type="button" class="venue-seg-btn on" id="btn-venue-qeh-home" data-venue="qeh" aria-pressed="true" onclick="switchVenue('qeh')">QEH Hospital</button>
-                <button type="button" class="venue-seg-btn" id="btn-venue-hc-home" data-venue="harbour" aria-pressed="false" onclick="switchVenue('harbour')">Harbour City Mall</button>
-              </div>
-            </div>
-
-            <button type="button" class="mic-cta" id="btn-start-voice" onclick="openVoice()">
-              <span class="mic-badge" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="9" y="2" width="6" height="12" rx="3"/>
-                  <path d="M5 10a7 7 0 0 0 14 0M12 19v3M9 22h6"/>
-                </svg>
-              </span>
-              <span class="mic-cta-text">
-                <strong>Where to?</strong>
-                <span>Tap to speak your destination</span>
-              </span>
-            </button>
-
-            <div>
-              <h2 class="sec-title" id="home-dest-heading">Hospital Destinations</h2>
-              <div class="dest-stack">
-                <button type="button" class="dest-item-btn" data-dest-card="Emergency Room" onclick="startNavigation(this.dataset.destCard, 0)">
-                  <span class="dest-item-icon" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg>
-                  </span>
-                  <span class="dest-item-info">
-                    <span class="dest-item-name" id="home-name-0">Emergency Room</span>
-                    <span class="dest-item-meta" id="home-meta-er">G/F · 40 steps · Corridor A → B (Stairs alert)</span>
-                  </span>
-                  <svg class="rec-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-
-                <button type="button" class="dest-item-btn" data-dest-card="Outpatient Pharmacy" onclick="startNavigation(this.dataset.destCard, 0)">
-                  <span class="dest-item-icon" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.5 20.5L3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7z"/><path d="M8.5 8.5l7 7"/></svg>
-                  </span>
-                  <span class="dest-item-info">
-                    <span class="dest-item-name" id="home-name-1">Outpatient Pharmacy</span>
-                    <span class="dest-item-meta" id="home-meta-1">G/F · 30 steps · Corridor A → South Wing</span>
-                  </span>
-                  <svg class="rec-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-
-                <button type="button" class="dest-item-btn" data-dest-card="Accessible Restroom" onclick="startNavigation(this.dataset.destCard, 0)">
-                  <span class="dest-item-icon" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M12 9v6l3 4M9 13h6"/></svg>
-                  </span>
-                  <span class="dest-item-info">
-                    <span class="dest-item-name" id="home-name-2">Accessible Restroom</span>
-                    <span class="dest-item-meta" id="home-meta-2">G/F · 20 steps · Corridor A Left · Step-free</span>
-                  </span>
-                  <svg class="rec-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <nav class="bnav" aria-label="Patient App Navigation">
-            <button type="button" class="btab on" onclick="showPage('home')">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-              <span>Home</span>
-            </button>
-            <button type="button" class="btab" onclick="openVoice()">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/></svg>
-              <span>Voice</span>
-            </button>
-            <button type="button" class="btab" onclick="jumpTo('drift')">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>
-              <span>Safety Pause</span>
-            </button>
-          </nav>
-        </div>
-
-        <!-- P1: VOICE INPUT -->
-        <div class="pg" id="pg-voice">
-          <div class="sbar navy">
-            <span class="sim-context">Simulation</span>
-            <div class="sbar-actions">
-              <button type="button" class="sbar-mode-btn" data-mode-toggle aria-pressed="false" onclick="toggleVisionMode()">Mode: Low-Vision</button>
-              <button type="button" class="sbar-audio-btn" data-audio-toggle aria-pressed="true" onclick="toggleAudio()">
-                <span class="sbar-audio-dot" aria-hidden="true"></span>
-                <span>Audio: ON</span>
-              </button>
-            </div>
-          </div>
-          <header class="sub-hdr navy">
-            <button type="button" class="back-btn" aria-label="Back to Home" onclick="showPage('home')">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-            </button>
-            <div class="hdr-title-wrap">
-              <div class="hdr-kicker">Voice destination</div>
-              <h2 class="hdr-title">Speak Destination</h2>
-            </div>
-          </header>
-
-          <div class="voice-body">
+          </details>
+<details><summary>Using a screen reader</summary><p>Open Accessibility and choose Screen reader mode. Select a venue with the arrow keys, then use Tab and Enter to start a route. Choose Move forward to move between directions, or Repeat to hear the current one.</p></details>
+<details><summary>How does practice work?</summary><p>Stay still while practising. Steps, hazards and location changes are simulated. Move forward takes you to the next cue, up to five steps at a time. For one step, open More controls. Pause at any point to review a direction.</p></details>
+<details><summary>What if I lose my position?</summary><p>In the simulation, a location error over five metres pauses the route. If you cannot identify the stated landmark, keep the route paused or end it. This demo cannot locate you or call staff.</p></details>
+</div></div>
+<div class="pg" id="pg-voice">
+<button class="return" onclick="showPage('home')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H3l8-8M3 12l8 8"/></svg>Back</button><h1>Speak destination</h1><div class="voice-body">
             <div class="voice-card">
               <button type="button" class="mic-ring" id="btn-mic-listen" aria-label="Activate microphone for destination input" onclick="startVoiceCapture(true)">
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -215,81 +162,48 @@
                 </svg>
               </button>
               <div class="status-pill" id="voice-status-pill">LISTENING · SAY DESTINATION</div>
-              <div class="v-recog" id="vrecog" aria-live="polite">Listening…</div>
+              <div class="v-recog" id="vrecog" >Listening…</div>
               <p class="v-caption" id="vcaption">Speak clearly. Confirm before walking.</p>
-              <div class="v-fallback-note" id="voice-fallback-note">Microphone unavailable · Example destination only</div>
+              <div class="v-fallback-note" id="voice-fallback-note">Microphone unavailable</div>
             </div>
 
             <div class="btn-group">
               <button type="button" class="btn-primary" id="btn-voice-confirm" onclick="confirmVoiceDestination()">
-                Confirm &amp; Start Guidance
+                Confirm and start
               </button>
               <button type="button" class="btn-secondary" id="btn-voice-retry" onclick="startVoiceCapture(true)">
-                Speak Again
+                Try again
               </button>
             </div>
 
             <div class="quick-list">
-              <div class="sec-title">Quick Voice Presets</div>
+              <div class="sec-title">Choose a destination manually</div>
               <button type="button" class="quick-btn" data-voice-preset="Emergency Room" onclick="startNavigation(this.dataset.voicePreset, 0)">
                 <span id="voice-name-0">Emergency Room</span>
-                <span class="mono" id="voice-steps-er">40 steps</span>
+                <span class="q-steps" id="voice-steps-er">40 steps</span>
               </button>
               <button type="button" class="quick-btn" data-voice-preset="Outpatient Pharmacy" onclick="startNavigation(this.dataset.voicePreset, 0)">
                 <span id="voice-name-1">Outpatient Pharmacy</span>
-                <span class="mono" id="voice-steps-1">30 steps</span>
+                <span class="q-steps" id="voice-steps-1">30 steps</span>
               </button>
               <button type="button" class="quick-btn" data-voice-preset="Accessible Restroom" onclick="startNavigation(this.dataset.voicePreset, 0)">
                 <span id="voice-name-2">Accessible Restroom</span>
-                <span class="mono" id="voice-steps-2">20 steps</span>
+                <span class="q-steps" id="voice-steps-2">20 steps</span>
               </button>
             </div>
           </div>
-        </div>
-
-        <!-- P2: ACTIVE NAVIGATION / STAIRS / IG-03 DRIFT / RE-ANCHORED / ARRIVED -->
-        <div class="pg" id="pg-nav">
-          <div class="sbar" id="nav-sbar">
-            <span class="sim-context">Simulation</span>
-            <div class="sbar-actions">
-              <button type="button" class="sbar-mode-btn" data-mode-toggle aria-pressed="false" onclick="toggleVisionMode()">Mode: Low-Vision</button>
-              <button type="button" class="sbar-audio-btn" data-audio-toggle aria-pressed="true" onclick="toggleAudio()">
-                <span class="sbar-audio-dot" aria-hidden="true"></span>
-                <span>Audio: ON</span>
-              </button>
-            </div>
-          </div>
-          <header class="sub-hdr" id="nav-hdr">
-            <button type="button" class="back-btn" aria-label="Back to Home" onclick="resetNavigation(true)">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-            </button>
-            <div class="hdr-title-wrap">
-              <div class="hdr-kicker">Navigating to</div>
-              <h2 class="hdr-title" id="ndest">Emergency Room</h2>
-            </div>
-            <span class="loc-badge" id="loc-badge">±1.2m sim</span>
-          </header>
-
-          <div class="reroute-banner" id="reroute-banner" role="alert">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
-            <span id="reroute-banner-text">REROUTED · CORRIDOR B CLOSED (+8 STEPS)</span>
-          </div>
-
-          <!-- High-Contrast 2D Plan & Architectural White-Model 3D Corridor View -->
-          <div class="map-stage">
-            <div class="map-frame">
-              <div class="map-top-bar">
-                <span class="map-step-label" id="map-step-hud">STEP 0 / 40</span>
-                <div class="map-view-toggle" role="group" aria-label="Map View Mode">
-                  <button type="button" class="map-view-btn on" id="btn-view-2d" aria-pressed="true" onclick="setMapViewMode('2d')">2D Plan</button>
-                  <button type="button" class="map-view-btn" id="btn-view-3d" aria-pressed="false" onclick="setMapViewMode('3d')">3D View</button>
-                </div>
-              </div>
-              <div class="map-hud-bar">
-                <span class="map-drift-pill" id="map-drift-hud">Est. Drift: ±1.2m (simulated)</span>
-                <span id="map-mode-tag">2D PLAN</span>
-              </div>
-              <svg class="map-svg" id="nav-map-svg" viewBox="0 0 359 188" role="img" aria-label="High-contrast floor corridor map showing Corridor A, left tactile strip, South Wing, Corridor B, East Detour, and localization accuracy">
+        </div><div class="pg" id="pg-nav">
+<header class="route-heading"><button class="return" onclick="resetNavigation(true)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H3l8-8M3 12l8 8"/></svg>End route</button><h1 id="ndest"></h1><span id="loc-badge"></span></header>
+<div class="reroute-banner" id="reroute-banner"><span id="reroute-banner-text"></span></div>
+<div class="view-choices" role="tablist" aria-label="Route view">
+<button type="button" id="btn-view-guide" role="tab" aria-controls="directions-note" onclick="setMapViewMode('guide')">Guidance</button>
+<button type="button" id="btn-view-2d" role="tab" aria-controls="panel-2d" onclick="setMapViewMode('2d')">2D map</button>
+<button type="button" id="btn-view-3d" role="tab" aria-controls="nav-3d-wrap" aria-describedby="model-help" onclick="setMapViewMode('3d')"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>3D view</button>
+</div>
+<div id="directions-note" role="tabpanel" aria-labelledby="btn-view-guide"><strong>Move forward</strong> stops at each turn or warning.</div>
+<div class="route-layout">
+<div id="map-details" hidden>
+<div class="map-frame"><div role="tabpanel" id="panel-2d" aria-labelledby="btn-view-2d"><svg class="map-svg" id="nav-map-svg" viewBox="0 0 359 188" role="img" aria-label="High-contrast floor corridor map showing Corridor A, left tactile strip, South Wing, Corridor B, East Detour, and localization accuracy">
               <title>Corridor Map and Tactile Anchor Status</title>
               <defs>
                 <pattern id="tactile-pattern" width="6" height="8" patternUnits="userSpaceOnUse">
@@ -363,12 +277,12 @@
               <rect x="210" y="45" width="76" height="19" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
               <text x="248" y="59" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#0B1324" id="svg-lbl-corrb">Corridor B</text>
               </svg>
-              <div class="map-3d-wrap" id="nav-3d-wrap">
+              </div><div class="map-3d-wrap" role="tabpanel" aria-labelledby="btn-view-3d" id="nav-3d-wrap" aria-describedby="model-help">
                 <canvas class="map-3d-canvas" id="nav-3d-canvas" width="359" height="188" role="img" aria-label="First-person Three.js architectural white-model 3D corridor view"></canvas>
                 <div class="hud-3d-overlay" id="hud-3d-overlay" aria-hidden="true">
                   <div class="hud-3d-row">
                     <span class="hud-3d-pill navy" id="hud-3d-sign">Emergency Room · 40 steps left</span>
-                    <span class="hud-3d-pill subtle" id="hud-3d-drag">Drag to look</span>
+                    <span class="hud-3d-pill subtle" id="hud-3d-drag" hidden>Drag to look</span>
                   </div>
                   <div class="hud-3d-row">
                     <span class="hud-3d-pill warn" id="hud-3d-hazard" style="display:none;"></span>
@@ -379,84 +293,44 @@
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <div class="nav-body">
-            <!-- Subpanel A: Active 5-Step Nav + 10-Step Stairs -->
-            <div class="subpanel on" id="panel-active">
-              <div class="nav-main-row">
-                <div class="dir-box" aria-hidden="true">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-                </div>
-                <div>
-                  <div class="nav-action" id="s-action">Go straight along Corridor A</div>
-                  <div class="nav-seg-steps" id="s-dist">20 steps in this segment</div>
-                </div>
-              </div>
-
-              <div class="cadence-card">
-                <div class="cadence-top">
-                  <span>Voice guidance</span>
-                  <span id="cadence-counter">PULSE 1 / 5</span>
-                </div>
-                <div class="cadence-bars" id="cadence-bars" aria-hidden="true">
-                  <span class="cad-tick done"></span>
-                  <span class="cad-tick"></span>
-                  <span class="cad-tick"></span>
-                  <span class="cad-tick"></span>
-                  <span class="cad-tick"></span>
-                </div>
-                <div class="audio-cue" id="audio-cue">Voice: "Keep left tactile strip on cane. Walk 5 steps."</div>
-              </div>
-
-              <div class="stairs-alert" id="stairs-alert" role="alert">
-                <div class="stairs-ic" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <path d="M12 9v4M12 17h.01"/>
-                    <path d="M10.3 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                  </svg>
-                </div>
-                <div>
-                  <div class="stairs-title">Stairs ahead in 10 steps</div>
-                  <div class="stairs-desc" id="stairs-desc">Slow down. Handrail on your right. Tactile warning active.</div>
-                </div>
-              </div>
-
-              <div>
-                <div class="prog-track" role="progressbar" aria-label="Route progress" aria-valuemin="0" aria-valuemax="40" aria-valuenow="0" id="prog-bar">
-                  <div class="prog-fill" id="prog-fill" style="width: 5%;"></div>
-                </div>
-                <div class="prog-meta" style="margin-top: 6px;">
-                  <span id="m-left">0 steps taken</span>
-                  <span id="m-right">40 steps left</span>
-                </div>
-              </div>
-
-              <div class="btn-group" style="margin-top: auto;">
-                <button type="button" class="btn-primary" id="btn-walk-step" onclick="walkOneStep()">
-                  Walk +1 Step <span class="kbd-inline" aria-hidden="true">↑</span>
-                </button>
-                <div class="walk-ctrl-row">
-                  <button type="button" class="btn-secondary btn-veer" id="btn-veer-right" aria-label="Veer Right (Simulate Drift)" onclick="veerRightDrift()">
-                    Veer Right <span class="kbd-inline dark" aria-hidden="true">→</span>
-                  </button>
-                  <button type="button" class="btn-secondary" id="btn-repeat-active-cue" aria-label="Repeat Cue" onclick="repeatCurrentCue()">
-                    Repeat Cue <span class="kbd-inline dark" aria-hidden="true">R</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Subpanel B: IG-03 >5m DRIFT PAUSE & CONFIRM -->
-            <div class="subpanel" id="panel-drift" role="region" aria-label="Guidance paused">
+</div>
+<div hidden><span id="map-step-hud"></span><span id="map-drift-hud"></span><span id="map-mode-tag"></span></div>
+<div id="camera-tools" hidden>
+<p id="model-help">Drag to look around. Simulated route only.</p>
+</div>
+<p id="plan-help" hidden>The dot shows your simulated position.</p>
+</div>
+<div class="journey">
+<section class="subpanel on" id="panel-active" aria-label="Current direction">
+<div class="guidance">
+<div class="nav-main-row"><div class="dir-box" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M32 55V9M11 30 32 9l21 21"/></svg></div>
+<div><h2 id="s-action" aria-describedby="s-dist audio-cue"></h2><p id="s-dist"></p></div></div>
+<div id="stairs-alert"><strong class="stairs-title"></strong><span id="stairs-desc"></span></div>
+<p id="audio-cue"></p>
+<div id="prog-bar" role="progressbar" aria-label="Route progress" aria-valuemin="0" aria-valuemax="40" aria-valuenow="0"><div id="prog-fill"></div></div>
+<div class="progress-meta"><span id="m-left"></span><span id="m-right"></span></div>
+</div>
+<div class="actions">
+<button id="next-cue" class="primary" onclick="nextCue()">Move forward</button>
+<div class="twocol"><button id="btn-repeat-active-cue" onclick="repeatCurrentCue()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg>Repeat</button><button id="pause-route" onclick="pausePractice()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>Pause</button></div>
+<details class="extra-actions"><summary>More controls</summary><div id="look-options" hidden><p>Camera angle</p><div class="camera-buttons" role="group" aria-label="Look around the corridor">
+<button onclick="lookAround(0.4)" id="look-left"><span aria-hidden="true">←</span> Left</button>
+<button onclick="lookAround(0)" id="look-front">Centre</button>
+<button onclick="lookAround(-0.4)" id="look-right">Right <span aria-hidden="true">→</span></button>
+</div>
+</div><button id="btn-walk-step" onclick="walkOneStep()">Advance just 1 step</button>
+<div class="simextra"><button id="btn-veer-right" data-tip="Test how the route pauses if you drift off course" onclick="veerRightDrift()">Simulate drift</button><button id="curtain-open" data-tip="Use the whole screen to advance or repeat a direction" onclick="setVisionMode('eyes-free')">Gesture mode</button></div></details>
+</div>
+</section>
+<section id="panel-paused" class="subpanel"><h2 id="pause-title" aria-describedby="pause-cue">Practice paused</h2><p id="pause-cue"></p><div class="btn-group"><button class="primary" onclick="resumeGuidance()">Resume</button><button onclick="repeatCurrentCue()">Repeat direction</button><button onclick="resetNavigation(true)">End route</button></div></section>
+<div class="subpanel" id="panel-drift" role="region" aria-label="Guidance paused">
               <div class="drift-banner">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>
                 <span>Location uncertain · Guidance paused</span>
               </div>
 
               <div class="drift-box">
-                <div class="drift-title">Stop and check your position</div>
+                <div role="heading" aria-level="2" class="drift-title" aria-describedby="drift-quote">Stop and check your position</div>
                 <div class="drift-quote" id="drift-quote">
                   "Signal uncertain. Please pause. Can you confirm the tactile strip on your left?"
                 </div>
@@ -471,14 +345,14 @@
                   Confirm Left Tactile Strip
                 </button>
                 <button type="button" class="btn-secondary" id="btn-repeat-drift-cue" onclick="repeatDriftCue()">
-                  Repeat Audio Cue
+                  Repeat warning
                 </button>
-                <button type="button" class="btn-secondary" onclick="resetNavigation(true)">End route and go home</button>
+                <button type="button" class="btn-secondary" onclick="resetNavigation(true)">Cannot confirm · End route</button>
               </div>
             </div>
 
             <!-- Subpanel C: RE-ANCHORED (±1.2m simulated) -->
-            <div class="subpanel" id="panel-reanchor" role="status">
+            <div class="subpanel" id="panel-reanchor" >
               <div class="ok-banner">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
                 <span>RE-ANCHORED · ±1.2m SIMULATED</span>
@@ -500,8 +374,8 @@
               </div>
 
               <div class="btn-group" style="margin-top: auto;">
-                <button type="button" class="btn-primary ok" id="btn-resume-nav" onclick="resumeGuidance()">
-                  Resume 5-Step Guidance
+                <button type="button" class="btn-primary ok" id="btn-resume-nav" aria-describedby="reanchor-desc" onclick="resumeGuidance()">
+                  Resume guidance
                 </button>
               </div>
             </div>
@@ -512,14 +386,14 @@
                 <div class="arr-icon" aria-hidden="true">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
                 </div>
-                <div class="arr-title">You have arrived</div>
+                <div class="arr-title" role="heading" aria-level="2" aria-describedby="adest">You have arrived</div>
                 <p class="arr-sub" id="adest">Emergency Room · Queen Elizabeth Hospital</p>
                 <p class="arr-sub mono" id="arrived-steps-summary">40 steps completed · 5-step cadence</p>
               </div>
 
               <div class="fb-row">
-                <button type="button" class="fb-btn" id="btn-fb-good" onclick="selectArrivalFb(this)">Route Accurate</button>
-                <button type="button" class="fb-btn" id="btn-fb-issue" onclick="selectArrivalFb(this)">Report Offset</button>
+                <button type="button" class="fb-btn" id="btn-fb-good" onclick="selectArrivalFb(this)">Route clear</button>
+                <button type="button" class="fb-btn" id="btn-fb-issue" onclick="selectArrivalFb(this)">Route unclear</button>
               </div>
 
               <div class="btn-group" style="margin-top: auto;">
@@ -527,16 +401,12 @@
                   Back to Home
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- EYES-FREE SCREEN CURTAIN (OVERLAYS PHONE SCREEN) -->
-        <div class="screen-curtain" id="screen-curtain" aria-label="Eyes-Free Screen Curtain">
+            </div></div></div></div><!-- EYES-FREE SCREEN CURTAIN (OVERLAYS PHONE SCREEN) -->
+        <div class="screen-curtain" id="screen-curtain" role="region" aria-label="Eyes-Free Screen Curtain">
           <div class="curtain-top">
             <span class="curtain-status">
               <span class="curtain-dot" id="curtain-dot"></span>
-              <span>SCREEN CURTAIN ACTIVE · AUDIO FIRST</span>
+              <span>Gesture mode</span>
             </span>
             <span id="curtain-meta" class="mono">STEP 0/40 · ±1.2m</span>
           </div>
@@ -545,7 +415,7 @@
             REROUTED · CORRIDOR B CLOSED · EAST DETOUR (+8 STEPS)
           </div>
 
-          <div class="curtain-touch" id="curtain-touch-zone" tabindex="0" role="button" aria-label="Blind touch surface. Tap once to walk, double tap to repeat cue, hold 600ms to confirm tactile strip, swipe right to simulate drift.">
+          <div class="curtain-touch" id="curtain-touch-zone" tabindex="0" role="button" aria-label="Gesture surface. Activate to advance. Use the buttons below to repeat or confirm.">
             <div class="curtain-ring-wrap" id="curtain-ring-wrap" aria-hidden="true">
               <svg class="curtain-ring-svg" width="96" height="96" viewBox="0 0 96 96">
                 <circle cx="48" cy="48" r="42" fill="none" stroke="#1E293B" stroke-width="4"/>
@@ -562,18 +432,14 @@
           </div>
 
           <div class="curtain-footer">
-            <div class="curtain-hints">Tap: Walk · Double-tap: Repeat · Hold: Confirm · Swipe →: Drift</div>
+            <div class="curtain-hints">Tap to advance · Double-tap to repeat · Hold to confirm</div>
+            <button type="button" onclick="repeatCurrentCue()">Repeat</button>
+            <button type="button" id="gesture-confirm" hidden onclick="handleCurtainLongPress()">Confirm</button>
             <button type="button" class="btn-exit-curtain" id="btn-exit-eyes-free" onclick="setVisionMode('low-vision')">
-              Exit Eyes-Free
+              Exit gesture mode
             </button>
           </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- ══ VENUE ADMIN DASHBOARD (MAP V1.4 CORRIDOR HOT-PATCH DEFAULT) ══ -->
+        </div></section><!-- ══ VENUE ADMIN DASHBOARD (MAP V1.4 CORRIDOR HOT-PATCH DEFAULT) ══ -->
   <section class="panel" id="view-admin" aria-label="Venue Admin Dashboard">
     <div class="admin-shell">
       <aside class="admin-side">
@@ -829,41 +695,56 @@
       </div>
     </div>
   </section>
-</main>
-
-<!-- PROJECT BRIEF MODAL (ORIGIN, USER BOUNDARY, CORE LOOP & HONEST BOUNDARY) -->
-<div class="modal-backdrop" id="project-brief-modal" role="dialog" aria-modal="true" aria-labelledby="brief-modal-title" hidden onclick="if(event.target===this)closeProjectBrief()">
-  <div class="modal-card">
-    <div class="modal-hdr">
-      <h2 id="brief-modal-title">InnerGuide · Service &amp; Interaction Brief</h2>
-      <button type="button" class="modal-close-btn" id="btn-close-brief" onclick="closeProjectBrief()">Close</button>
-    </div>
-    <div class="brief-grid">
-      <section class="brief-block">
-        <div class="brief-kicker">01 · ORIGIN &amp; REFRAMING</div>
-        <h3 class="brief-heading">Osaka Umeda → Harbour City → QEH Hospital</h3>
-        <p class="brief-text">Started from personal disorientation inside Osaka Umeda Station, translated into Hong Kong's Harbour City concourse, and reframed through the Curb-Cut Effect onto the most demanding inclusive design case: non-visual hospital wayfinding.</p>
-      </section>
-      <section class="brief-block">
-        <div class="brief-kicker">02 · USER BOUNDARY</div>
-        <h3 class="brief-heading">Primary Accessibility vs. Mall Extension</h3>
-        <p class="brief-text"><strong>Primary:</strong> Blind patients using the audio-first Eyes-Free Screen Curtain and Low-Vision visitors using high-contrast 2D/3D cues. <strong>Secondary Extension:</strong> Spatial support for easily disoriented visitors navigating multi-wing shopping complexes.</p>
-      </section>
-      <section class="brief-block">
-        <div class="brief-kicker">03 · CORE INTERACTION LOOP</div>
-        <h3 class="brief-heading">Cadence, Safety Pause &amp; Live Rerouting</h3>
-        <p class="brief-text">Voice-first destination capture feeds 5-step pacing cues, 10-step stair/escalator alerts, automatic &gt;5.0m drift lockout with left tactile/shopfront re-anchoring, and Map v1.4 staff corridor hot-patching.</p>
-      </section>
-      <section class="brief-block boundary">
-        <div class="brief-kicker">04 · HONEST EVIDENCE BOUNDARY</div>
-        <h3 class="brief-heading">Deterministic Simulation Disclaimer</h3>
-        <p class="brief-text">All drift estimates (<strong>±1.2m simulated</strong>) and venue telemetry (<strong>SIMULATED DEMO DATA</strong>) are deterministic interaction prototype models built for service-design evaluation—not live indoor SLAM or clinical trials.</p>
-      </section>
+</main><footer class="wrap demo-footer"><!-- Top View Switcher (Hidden cleanly in Clean Capture mode / 'H' key) -->
+<nav class="demo-tools" aria-label="Prototype View Switcher">
+  <div class="demo-heading">
+    <span class="mob-brand" id="mob-venue-brand">QEH · Primary</span>
+    <div class="mob-quick-actions">
+      <button type="button" class="mob-bar-btn" id="btn-mob-venue" onclick="switchVenue(currentVenue === 'qeh' ? 'harbour' : 'qeh')">Mall</button>
+      <button type="button" class="mob-bar-btn" id="btn-mob-admin" onclick="toggleMobileAdmin()">Admin</button>
+      <button type="button" class="mob-bar-btn primary" id="btn-mobile-drawer" aria-expanded="false" aria-controls="demo-bar-tray" onclick="toggleMobileDrawer()">Demo tools ▾</button>
     </div>
   </div>
-</div>
+  <div class="demo-options" id="demo-bar-tray">
+    <div class="intro" hidden><div><svg class="route-mark" aria-hidden="true" viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M9 31V18q0-6 6-6h9" stroke-linecap="round"/><circle cx="30" cy="12" r="6"/><circle cx="9" cy="31" r="5" fill="currentColor" stroke="none"/></svg> InnerGuide<span class="release">V7</span></div><h2>Explore indoor <br>wayfinding</h2><p>Choose a venue and try a simulated route. Follow the spoken cues or use the map.</p></div>
+    <h3 class="rail-label">Venue</h3>
+    <div class="demo-group" role="group" aria-label="Venue Switcher">
+      <button type="button" class="demo-btn venue-btn on" id="btn-venue-qeh-top" data-venue="qeh" aria-pressed="true" onclick="switchVenue('qeh')">QEH Hospital</button>
+      <button type="button" class="demo-btn venue-btn" id="btn-venue-hc-top" data-venue="harbour" aria-pressed="false" onclick="switchVenue('harbour')">Harbour City Mall</button>
+    </div>
+    <h3 class="rail-label">Scenarios</h3>
+    <div class="demo-group">
+      <button type="button" class="demo-btn on" data-jump="home" onclick="jumpTo('home', this)">Home</button>
+      <button type="button" class="demo-btn" data-jump="voice" onclick="jumpTo('voice', this)">Voice</button>
+      <button type="button" class="demo-btn" data-jump="nav" onclick="jumpTo('nav', this)">Start route</button>
+      <button type="button" class="demo-btn" data-jump="stairs" onclick="jumpTo('stairs', this)">Hazard alert</button>
+      <button type="button" class="demo-btn" data-jump="drift" onclick="jumpTo('drift', this)">Drift alert</button>
+      <button type="button" class="demo-btn" data-jump="reanchored" onclick="jumpTo('reanchored', this)">Re-anchored</button>
+      <button type="button" class="demo-btn" data-jump="view3d" onclick="jumpTo('view3d', this)">3D View</button>
+    </div>
+    <h3 class="rail-label">Settings & tools</h3>
+    <div class="demo-group">
+      <button type="button" class="demo-btn" data-jump="admin" onclick="jumpTo('admin', this)">Admin map</button>
+      <button type="button" class="demo-btn brief-btn" id="btn-project-brief" aria-controls="project-info" aria-expanded="false" onclick="openProjectBrief()">Project brief</button>
+      <button type="button" class="demo-btn capture-btn" id="btn-clean-capture" aria-pressed="false" onclick="toggleCleanCapture()">
+        Hide controls <span class="kbd-chip">Shift + H</span>
+      </button>
+    </div>
+  </div>
+</nav>
 
-<script defer src="./three.min.js" onerror="window.__threeLoadFailed=true"></script>
-<script src="./guide.js"></script>
-</body>
-</html>
+<button class="restore-tools" onclick="toggleCleanCapture()">Show controls</button><section id="project-info" hidden aria-label="Project brief">
+  <div class="info-heading"><h2>About InnerGuide</h2><button id="btn-close-brief" onclick="closeProjectBrief()">Close ×</button></div>
+  <p>This is a simulation. Never use it to navigate a real building.</p>
+  <div class="fold-list">
+    <details><summary>Where the idea started</summary><p>Getting lost in Osaka’s Umeda Station inspired an indoor navigation study at Harbour City. The project then shifted to hospital routes at Queen Elizabeth Hospital.</p></details>
+    <details><summary>Who the demo is for</summary><p>Blind and low-vision visitors can try spoken prompts, spoken route choices, tactile landmarks and high-contrast controls. The mall scenario explores wayfinding for visitors in an unfamiliar place.</p></details>
+    <details><summary>How route guidance works</summary><p>Audio cues play every five simulated steps. Stair and escalator warnings appear ten steps ahead. A drift over five metres pauses guidance until the user confirms a tactile strip or a shopfront. Staff can simulate a closure on the admin map to test a detour.</p></details>
+    <details><summary>What the simulation measures</summary><p>Routes, drift estimates and the admin dashboard use simulated data. The demo has no live indoor tracking or validated clinical accuracy.</p></details>
+  </div>
+</section></footer>
+<script src="./interactions.js"></script>
+<script src="./access.js?v=7"></script>
+<script src="./interior.js?v=7"></script>
+<script src="./guide.js?v=7"></script>
+</body></html>
