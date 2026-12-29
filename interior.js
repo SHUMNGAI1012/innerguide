@@ -39,20 +39,20 @@ function furnishCorridor(scene,hospital,mall){
   const wall=texture(1024,864,c=>{
     const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
     const light=c.createLinearGradient(0,0,0,864);
-    for(const [at,col] of [[0,'#afbcc0'],[.13,'#f6f9f7'],[.5,'#e9f2f0'],[1,'#bfcfd1']])light.addColorStop(at,col);
+    for(const [at,col] of [[0,'#91a1a5'],[.13,'#d2dddb'],[.5,'#c4d3d1'],[1,'#9fb1b4']])light.addColorStop(at,col);
     box(0,0,1024,864,light);
-    box(0,522,1024,342,'#72b8b7');box(0,505,1024,17,'#146a77');
-    box(0,812,1024,52,'#345465');box(295,180,436,684,'#28495b');box(308,194,410,662,'#277584');
-    box(324,208,377,627,'#38899a');box(324,760,377,75,'#236074');
-    box(395,261,232,231,'#19475c');box(407,273,208,207,'#a8d9df');
-    c.beginPath();c.moveTo(407,273);c.lineTo(615,273);c.lineTo(407,461);c.fillStyle='#c8e6ed';c.fill();
-    box(632,532,28,80,'#174159');box(565,554,98,12,'#f3f4e8');
+    box(0,522,1024,342,'#62a5a6');box(0,505,1024,17,'#146a77');
+    box(0,812,1024,52,'#2c4857');box(295,180,436,684,'#244353');box(308,194,410,662,'#236b78');
+    box(324,208,377,627,'#327d8d');box(324,760,377,75,'#1e5466');
+    box(395,261,232,231,'#19475c');box(407,273,208,207,'#98c7cd');
+    c.beginPath();c.moveTo(407,273);c.lineTo(615,273);c.lineTo(407,461);c.fillStyle='#b6d7de';c.fill();
+    box(632,532,28,80,'#174159');box(565,554,98,12,'#dce0d4');
     box(84,313,153,116,'#073651');box(84,418,153,11,'#56e2c6');
-    c.font='bold 62px Arial';c.fillStyle='#fff';c.fillText('A',139,387);
-    box(795,276,147,190,'#fff');box(798,279,141,72,'#194c67');
-    for(let y=375;y<435;y+=20)box(816,y,y===415?66:100,6,'#8bafb5');
+    c.font='bold 62px Arial';c.fillStyle='#eef6f5';c.fillText('A',139,387);
+    box(795,276,147,190,'#dce6e5');box(798,279,141,72,'#194c67');
+    for(let y=375;y<435;y+=20)box(816,y,y===415?66:100,6,'#7c9fa5');
     const shade=c.createLinearGradient(0,0,1024,0);
-    shade.addColorStop(0,'#0b283143');shade.addColorStop(.14,'#0b283100');shade.addColorStop(.86,'#0b283100');shade.addColorStop(1,'#0b283143');box(0,0,1024,864,shade);
+    shade.addColorStop(0,'#0b283152');shade.addColorStop(.14,'#0b283100');shade.addColorStop(.86,'#0b283100');shade.addColorStop(1,'#0b283152');box(0,0,1024,864,shade);
   });
   const shops=texture(1024,864,c=>{
     c.fillStyle='#182a3d';c.fillRect(0,0,1024,864);
@@ -75,7 +75,7 @@ function furnishCorridor(scene,hospital,mall){
   }
   const floor=texture(1024,800,c=>{
     const light=c.createLinearGradient(0,0,1024,0);
-    light.addColorStop(0,'#899da7');light.addColorStop(.3,'#d4deda');light.addColorStop(.5,'#e5eeee');light.addColorStop(.7,'#d4deda');light.addColorStop(1,'#899da7');
+    light.addColorStop(0,'#7e919a');light.addColorStop(.3,'#becbc8');light.addColorStop(.5,'#ced9d8');light.addColorStop(.7,'#becbc8');light.addColorStop(1,'#7e919a');
     c.fillStyle=light;c.fillRect(0,0,1024,800);c.fillStyle='#36526a40';
     for(let x=0;x<1024;x+=128)c.fillRect(x,0,2,800);
     for(let y=0;y<800;y+=100)c.fillRect(0,y,1024,2);
@@ -83,7 +83,7 @@ function furnishCorridor(scene,hospital,mall){
   const tile=new THREE.PlaneGeometry(4.18,3.2);
   for(let z=2;z>-56;z-=3.2) surface(scene,tile,floor,0,.002,z).rotation.x=-Math.PI/2;
   const strip=new THREE.BoxGeometry(.12,.035,56);
-  const glow=new THREE.MeshBasicMaterial({color:0xfffefe});
+  const glow=new THREE.MeshBasicMaterial({color:0xdfe8e8});
   for(const side of [-1,1])surface(scene,strip,glow,1.48*side,3.09,-26);
 }
 // Perspective illustration on browsers without WebGL.

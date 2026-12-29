@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <meta name="description" content="Explore a simulated indoor route in a hospital or shopping mall. Try voice guidance, low-vision controls, stair alerts and position recovery. Demonstration only.">
-<title>InnerGuide V7 · Indoor route practice</title>
+<title>InnerGuide · Accessible Indoor Route Practice</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="./wayfinding.css?v=7">
+<link rel="stylesheet" href="./wayfinding.css?v=8">
 <link rel="stylesheet" href="./interactions.css">
-<link rel="stylesheet" href="./access.css?v=7">
-<link rel="stylesheet" href="./lobby.css?v=7">
+<link rel="stylesheet" href="./access.css?v=8">
+<link rel="stylesheet" href="./lobby.css?v=8">
 </head>
 <body class="guide4">
 
@@ -22,8 +22,10 @@
 
 <a class="skip" href="#destination-choices">Skip to voice and destinations</a>
 <header class="topbar"><div class="wrap top">
-<div class="wordmark"><svg aria-hidden="true" width="43" height="43" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="var(--sun)"/><g stroke="#0a1524" stroke-width="4" stroke-linecap="round" fill="none"><path d="M11 34V21a6 6 0 0 1 12 0v5a6 6 0 0 0 12 0v-9"/><circle cx="35" cy="13" r="4"/></g></svg>InnerGuide<span class="release">V7</span></div>
+<div class="wordmark"><svg aria-hidden="true" width="43" height="43" viewBox="0 0 48 48"><rect width="48" height="48" rx="15" fill="var(--sun)"/><g stroke="#0a1524" stroke-width="4" stroke-linecap="round" fill="none"><path d="M11 34V21a6 6 0 0 1 12 0v5a6 6 0 0 0 12 0v-9"/><circle cx="35" cy="13" r="4"/></g></svg>InnerGuide</div>
 <div class="tools">
+<button type="button" class="tool-quiet" id="btn-top-admin" onclick="jumpTo('admin')">Staff map</button>
+<button type="button" class="tool-quiet" id="btn-top-brief" aria-controls="project-info" aria-expanded="false" onclick="openProjectBrief()">Service brief</button>
 <button id="speech-toggle" aria-pressed="true" data-tip="Toggle spoken guidance and sound cues" onclick="toggleAudio()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg><span>Audio on</span></button>
 <button id="access-toggle" aria-expanded="false" aria-controls="preferences"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Accessibility</button>
 </div></div></header>
@@ -98,7 +100,7 @@
 
 </div>
 <details class="walk-option">
- <summary>Explore the 3D route <span id="walk-to"></span></summary>
+ <summary><span class="walk-summary-copy"><strong>Explore the 3D route</strong><span class="walk-audience">Optional visual preview for low-vision users &amp; companions</span></span> <span id="walk-to"></span></summary>
 <section class="preview-scene" aria-label="Practice walk">
   <div id="walk-stage"></div>
   <div class="preview-corner"><span id="scene-label">3D preview</span><span class="drag-hint">Drag to look around</span></div>
@@ -706,7 +708,7 @@
     </div>
   </div>
   <div class="demo-options" id="demo-bar-tray">
-    <div class="intro" hidden><div><svg class="route-mark" aria-hidden="true" viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M9 31V18q0-6 6-6h9" stroke-linecap="round"/><circle cx="30" cy="12" r="6"/><circle cx="9" cy="31" r="5" fill="currentColor" stroke="none"/></svg> InnerGuide<span class="release">V7</span></div><h2>Explore indoor <br>wayfinding</h2><p>Choose a venue and try a simulated route. Follow the spoken cues or use the map.</p></div>
+    <div class="intro" hidden><div><svg class="route-mark" aria-hidden="true" viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M9 31V18q0-6 6-6h9" stroke-linecap="round"/><circle cx="30" cy="12" r="6"/><circle cx="9" cy="31" r="5" fill="currentColor" stroke="none"/></svg> InnerGuide</div><h2>Explore indoor <br>wayfinding</h2><p>Choose a venue and try a simulated route. Follow the spoken cues or use the map.</p></div>
     <h3 class="rail-label">Venue</h3>
     <div class="demo-group" role="group" aria-label="Venue Switcher">
       <button type="button" class="demo-btn venue-btn on" id="btn-venue-qeh-top" data-venue="qeh" aria-pressed="true" onclick="switchVenue('qeh')">QEH Hospital</button>
@@ -744,7 +746,7 @@
   </div>
 </section></footer>
 <script src="./interactions.js"></script>
-<script src="./access.js?v=7"></script>
-<script src="./interior.js?v=7"></script>
-<script src="./guide.js?v=7"></script>
+<script src="./access.js?v=8"></script>
+<script src="./interior.js?v=8"></script>
+<script src="./guide.js?v=8"></script>
 </body></html>

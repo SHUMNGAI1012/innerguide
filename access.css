@@ -18,6 +18,9 @@ body.contrast{--night:black;--tile:black;--line:white;--soft:white;--sun:#ffed36
 .top{min-height:94px;justify-content:space-between;padding-block:14px}
 .wordmark{font-weight:700;font-size:1.92rem;letter-spacing:-.05em}
 .tools button{border-radius:28px}
+.tools button.tool-quiet{background:transparent;border-color:#3e5572;color:var(--soft);font-size:1rem;padding:10px 16px;min-height:48px}
+.tools button.tool-quiet:hover{background:#1d3048;border-color:var(--soft);color:var(--text)}
+#hud-3d-sign{display:none!important}
 #speech-toggle[aria-pressed=true]{color:var(--sea);background:#102e32;border-color:#477672}
 #speech-toggle[aria-pressed=false] .ic{opacity:.6}
 .trial{font-size:1.04rem;color:var(--soft);margin-top:27px;gap:12px}
